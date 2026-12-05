@@ -7,15 +7,15 @@ extern "C" {
 
 // Internal, main-thread resource management. Destruction follows the last
 // recorded frame.
-void _vk2dRendererRetire(void *resource, void (*destroy)(void *));
-void _vk2dRendererCollectRetired(bool force);
-bool _vk2dRendererUploadImage(VK2DImage image, const void *pixels, uint32_t x,
+void vk2dIRendererRetire(void *resource, void (*destroy)(void *));
+void vk2dIRendererCollectRetired(bool force);
+bool vk2dIRendererUploadImage(VK2DImage image, const void *pixels, uint32_t x,
                               uint32_t y, uint32_t width, uint32_t height,
                               bool initial);
-bool _vk2dRendererFlushUploads(void);
-void _vk2dRendererDestroyUploads(void);
-void _vk2dRendererCreatePipelineCache(void);
-void _vk2dRendererDestroyPipelineCache(void);
+bool vk2dIRendererFlushUploads(void);
+void vk2dIRendererDestroyUploads(void);
+void vk2dIRendererCreatePipelineCache(void);
+void vk2dIRendererDestroyPipelineCache(void);
 
 #ifdef __cplusplus
 }

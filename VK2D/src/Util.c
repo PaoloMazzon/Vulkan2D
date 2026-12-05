@@ -19,13 +19,13 @@ static float gLoadStatus = 0;
 
 // Gets the vertex input information for VK2DVertexTexture (Uses static
 // variables to persist attached descriptions)
-VkPipelineVertexInputStateCreateInfo _vk2dGetTextureVertexInputState() {
+VkPipelineVertexInputStateCreateInfo vk2dIGetTextureVertexInputState() {
 	return vk2dInitPipelineVertexInputStateCreateInfo(VK_NULL_HANDLE, 0,
 	                                                  VK_NULL_HANDLE, 0);
 	;
 }
 
-VkPipelineVertexInputStateCreateInfo _vk2dGetModelVertexInputState() {
+VkPipelineVertexInputStateCreateInfo vk2dIGetModelVertexInputState() {
 	static VkVertexInputBindingDescription vertexInputBindingDescription;
 	static VkVertexInputAttributeDescription vertexInputAttributeDescription[2];
 	static VkPipelineVertexInputStateCreateInfo
@@ -51,7 +51,7 @@ VkPipelineVertexInputStateCreateInfo _vk2dGetModelVertexInputState() {
 	return pipelineVertexInputStateCreateInfo;
 }
 
-VkPipelineVertexInputStateCreateInfo _vk2dGetInstanceVertexInputState() {
+VkPipelineVertexInputStateCreateInfo vk2dIGetInstanceVertexInputState() {
 	static VkVertexInputBindingDescription vertexInputBindingDescription;
 	static VkVertexInputAttributeDescription vertexInputAttributeDescription[9];
 	static VkPipelineVertexInputStateCreateInfo
@@ -103,7 +103,7 @@ VkPipelineVertexInputStateCreateInfo _vk2dGetInstanceVertexInputState() {
 	return pipelineVertexInputStateCreateInfo;
 }
 
-VkPipelineVertexInputStateCreateInfo _vk2dGetShadowsVertexInputState() {
+VkPipelineVertexInputStateCreateInfo vk2dIGetShadowsVertexInputState() {
 	static VkVertexInputBindingDescription vertexInputBindingDescription;
 	static VkVertexInputAttributeDescription vertexInputAttributeDescription[1];
 	static VkPipelineVertexInputStateCreateInfo
@@ -128,7 +128,7 @@ VkPipelineVertexInputStateCreateInfo _vk2dGetShadowsVertexInputState() {
 
 // Gets the vertex input information for VK2DVertexColour (Uses static variables
 // to persist attached descriptions)
-VkPipelineVertexInputStateCreateInfo _vk2dGetColourVertexInputState() {
+VkPipelineVertexInputStateCreateInfo vk2dIGetColourVertexInputState() {
 	static VkVertexInputBindingDescription vertexInputBindingDescription;
 	static VkVertexInputAttributeDescription vertexInputAttributeDescription[2];
 	static VkPipelineVertexInputStateCreateInfo
@@ -157,7 +157,7 @@ VkPipelineVertexInputStateCreateInfo _vk2dGetColourVertexInputState() {
 }
 
 // Prints a matrix
-void _vk2dPrintMatrix(FILE *out, mat4 m, const char *prefix) {
+void vk2dIPrintMatrix(FILE *out, mat4 m, const char *prefix) {
 	fprintf(out, "%s[ %f %f %f %f ]\n", prefix, m[0], m[4], m[8], m[12]);
 	fprintf(out, "%s[ %f %f %f %f ]\n", prefix, m[1], m[5], m[9], m[13]);
 	fprintf(out, "%s[ %f %f %f %f ]\n", prefix, m[2], m[6], m[10], m[14]);
@@ -165,16 +165,16 @@ void _vk2dPrintMatrix(FILE *out, mat4 m, const char *prefix) {
 }
 
 // Prints a UBO all fancy like
-void _vk2dPrintUBO(FILE *out, VK2DUniformBufferObject ubo) {
+void vk2dIPrintUBO(FILE *out, VK2DUniformBufferObject ubo) {
 	fprintf(out, "View-Proj:\n[\n");
 	for (int i = 0; i < 4; i++) {
-		_vk2dPrintMatrix(out, ubo.viewproj[i], "    ");
+		vk2dIPrintMatrix(out, ubo.viewproj[i], "    ");
 	}
 	fprintf(out, "]\n");
 	fflush(out);
 }
 
-bool _vk2dFileExists(const char *filename) {
+bool vk2dIFileExists(const char *filename) {
 	FILE *file = fopen(filename, "r");
 	bool out = file == NULL ? false : true;
 	if (file != NULL) {
@@ -183,7 +183,7 @@ bool _vk2dFileExists(const char *filename) {
 	return out;
 }
 
-unsigned char *_vk2dLoadFile(const char *filename, uint32_t *size) {
+unsigned char *vk2dILoadFile(const char *filename, uint32_t *size) {
 	FILE *file = fopen(filename, "rb");
 	unsigned char *buffer = NULL;
 	*size = 0;
@@ -192,7 +192,7 @@ unsigned char *_vk2dLoadFile(const char *filename, uint32_t *size) {
 		// Find file size
 		fseek(file, 0, SEEK_END);
 		*size = ftell(file);
-		rewind(file);
+		fseek(file, 0, SEEK_SET);
 
 		buffer = malloc(*size);
 
@@ -212,7 +212,7 @@ unsigned char *_vk2dLoadFile(const char *filename, uint32_t *size) {
 	return buffer;
 }
 
-unsigned char *_vk2dCopyBuffer(const void *buffer, int size) {
+unsigned char *vk2dICopyBuffer(const void *buffer, int size) {
 	unsigned char *new = NULL;
 	if (buffer != NULL && size != 0) {
 		new = malloc(size);

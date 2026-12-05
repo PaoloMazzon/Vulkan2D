@@ -15,13 +15,14 @@ static const void *gTinyObjBuffer;
 static int gTinyObjBufferSize;
 
 // For tinyobjloader
-static void _getFileData(void *ctx, const char *filename, const int is_mtl,
-                         const char *obj_filename, char **data, size_t *len) {
+static void vk2dIGetFileData(void *ctx, const char *filename, const int is_mtl,
+                             const char *obj_filename, char **data,
+                             size_t *len) {
 	*data = (void *)gTinyObjBuffer;
 	*len = gTinyObjBufferSize;
 }
 
-VK2DModel _vk2dModelCreateInternal(const VK2DVertex3D *vertices,
+VK2DModel vk2dIModelCreateInternal(const VK2DVertex3D *vertices,
                                    uint32_t vertexCount,
                                    const uint16_t *indices, uint32_t indexCount,
                                    VK2DTexture tex, bool mainThread) {
@@ -53,7 +54,7 @@ VK2DModel _vk2dModelCreateInternal(const VK2DVertex3D *vertices,
 VK2DModel vk2dModelCreate(const VK2DVertex3D *vertices, uint32_t vertexCount,
                           const uint16_t *indices, uint32_t indexCount,
                           VK2DTexture tex) {
-	VK2DModel model = _vk2dModelCreateInternal(vertices, vertexCount, indices,
+	VK2DModel model = vk2dIModelCreateInternal(vertices, vertexCount, indices,
 	                                           indexCount, tex, true);
 	return model;
 }
@@ -66,7 +67,7 @@ static inline bool verticesAreEqual(VK2DVertex3D *v1, VK2DVertex3D *v2) {
 	return false;
 }
 
-VK2DModel _vk2dModelFromInternal(const void *objFile, uint32_t objFileSize,
+VK2DModel vk2dIModelFromInternal(const void *objFile, uint32_t objFileSize,
                                  VK2DTexture texture, bool mainThread) {
 	if (vk2dStatusFatal())
 		return NULL;
@@ -80,8 +81,8 @@ VK2DModel _vk2dModelFromInternal(const void *objFile, uint32_t objFileSize,
 	tinyobj_material_t *materials = NULL;
 	size_t num_materials;
 	int status = tinyobj_parse_obj(&attrib, &shapes, &num_shapes, &materials,
-	                               &num_materials, "abcdef", _getFileData, NULL,
-	                               TINYOBJ_FLAG_TRIANGULATE);
+	                               &num_materials, "abcdef", vk2dIGetFileData,
+	                               NULL, TINYOBJ_FLAG_TRIANGULATE);
 
 	if (status == TINYOBJ_SUCCESS) {
 		// Create lists for the worst case, actual parsed indices/vertices will
@@ -122,7 +123,7 @@ VK2DModel _vk2dModelFromInternal(const void *objFile, uint32_t objFileSize,
 				}
 			}
 
-			m = _vk2dModelCreateInternal(vertices, vertexCount, indices,
+			m = vk2dIModelCreateInternal(vertices, vertexCount, indices,
 			                             indexCount, texture, mainThread);
 		} else {
 			m = NULL;
@@ -145,7 +146,7 @@ VK2DModel vk2dModelFrom(const void *objFile, uint32_t objFileSize,
 	if (vk2dStatusFatal())
 		return NULL;
 	VK2DModel model =
-	    _vk2dModelFromInternal(objFile, objFileSize, texture, true);
+	    vk2dIModelFromInternal(objFile, objFileSize, texture, true);
 	return model;
 }
 
@@ -154,9 +155,9 @@ VK2DModel vk2dModelLoad(const char *objFile, VK2DTexture texture) {
 		return NULL;
 	VK2DModel m = NULL;
 	uint32_t size;
-	const void *data = _vk2dLoadFile(objFile, &size);
+	const void *data = vk2dILoadFile(objFile, &size);
 	if (data != NULL) {
-		m = _vk2dModelFromInternal(data, size, texture, true);
+		m = vk2dIModelFromInternal(data, size, texture, true);
 		free((void *)data);
 	}
 	return m;

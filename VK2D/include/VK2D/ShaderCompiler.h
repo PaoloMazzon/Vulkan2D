@@ -9,10 +9,10 @@ extern "C" {
 #endif
 
 /// \brief Initializes the shader compiler subsystem
-void _vk2dInitShaderCompiler();
+void vk2dIInitShaderCompiler();
 
 /// \brief Shuts down the shader compiler subsystem
-void _vk2dQuitShaderCompiler();
+void vk2dIQuitShaderCompiler();
 
 /// \brief Compiles a shader and returns the compiled spir-v in outBuffer and
 /// size in outSize
@@ -21,7 +21,7 @@ void _vk2dQuitShaderCompiler();
 /// \param compiledShaders End-result spir-v code for both vertex and fragment
 /// shaders
 /// \return Returns false if this function fails.
-bool _vk2dShaderCompile(const char *shader, uint32_t shaderSize,
+bool vk2dIShaderCompile(const char *shader, uint32_t shaderSize,
                         VK2DCompiledShaders *compiledShaders);
 
 #ifdef __cplusplus

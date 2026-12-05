@@ -400,11 +400,14 @@ struct VK2DRendererStats {
 	uint64_t descriptorBytes;
 	uint64_t descriptorAllocations;
 	uint64_t uploadSubmissions;
+	uint64_t batchFlushes; // Sprite batches submitted for drawing
 	double fenceWaitMs;
 	double uploadMs; // Descriptor-buffer transfer pass, excluding asynchronous
 	                 // texture uploads.
 	double computeMs;
 	double graphicsMs;
+	double swapchainResetMs; // CPU time of the last swapchain rebuild,
+	                         // including the device-idle wait
 };
 typedef struct VK2DRendererStats VK2DRendererStats;
 

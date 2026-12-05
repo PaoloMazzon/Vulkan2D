@@ -122,6 +122,12 @@ struct VK2DDescCon_t {
 	uint32_t setCount;
 	uint32_t setCapacity;
 	uint32_t nextSet;
+
+	// Sets handed out by vk2dDescConAcquireBufferSet and given back through
+	// vk2dDescConRecycleSet; these are not part of the per-frame cache above
+	VkDescriptorSet *freeSets;
+	uint32_t freeSetCount;
+	uint32_t freeSetCapacity;
 };
 
 /// \brief A handy abstraction that groups up pipeline state and makes multiple
@@ -422,9 +428,12 @@ struct VK2DRenderer_t {
 
 	// Optimization tools - if the renderer knows the proper set/pipeline/vbo is
 	// already bound it doesn't need to rebind it
-	uint64_t prevSetHash; ///< Currently bound descriptor set
-	VkBuffer prevVBO;     ///< Currently bound vertex buffer
-	VkPipeline prevPipe;  ///< Currently bound pipeline
+	VkPipelineLayout prevLayout; ///< Layout the bound sets were bound against
+	uint32_t prevSetCount;       ///< Valid entries in prevSets (0 means none)
+	VkDescriptorSet prevSets[4]; ///< Currently bound descriptor sets
+	VkBuffer prevVBO;            ///< Currently bound vertex buffer
+	VkDeviceSize prevVBOOffset;  ///< Offset of the bound vertex buffer
+	VkPipeline prevPipe;         ///< Currently bound pipeline
 
 	// Makes drawing things simpler
 	VK2DPolygon unitSquare;        ///< Used to draw rectangles

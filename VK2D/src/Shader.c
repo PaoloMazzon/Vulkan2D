@@ -11,16 +11,12 @@
 #include "VK2D/Util.h"
 #include "VK2D/Validation.h"
 
-void _vk2dRendererRemoveShader(VK2DShader shader);
-unsigned char *_vk2dLoadFile(const char *filename, uint32_t *size);
-VkPipelineVertexInputStateCreateInfo _vk2dGetTextureVertexInputState();
-
-void _vk2dShaderBuildPipe(VK2DShader shader) {
+void vk2dIShaderBuildPipe(VK2DShader shader) {
 	if (vk2dStatusFatal())
 		return;
 	VK2DRenderer renderer = vk2dRendererGetPointer();
 	VkPipelineVertexInputStateCreateInfo textureVertexInfo =
-	    _vk2dGetTextureVertexInputState();
+	    vk2dIGetTextureVertexInputState();
 
 	VkDescriptorSetLayout layout[] = {
 	    renderer->dslBufferVP, renderer->dslSampler, renderer->dslTextureArray,
@@ -67,12 +63,12 @@ VK2DShader vk2dShaderFrom(const uint8_t *vertexShaderBuffer,
 		return NULL;
 
 	uint8_t *vertFile =
-	    _vk2dCopyBuffer(vertexShaderBuffer, vertexShaderBufferSize);
+	    vk2dICopyBuffer(vertexShaderBuffer, vertexShaderBufferSize);
 	if (vertFile == NULL)
 		return NULL;
 
 	uint8_t *fragFile =
-	    _vk2dCopyBuffer(fragmentShaderBuffer, fragmentShaderBufferSize);
+	    vk2dICopyBuffer(fragmentShaderBuffer, fragmentShaderBufferSize);
 	if (fragFile == NULL) {
 		free(vertFile);
 		return NULL;
@@ -88,8 +84,8 @@ VK2DShader vk2dShaderFrom(const uint8_t *vertexShaderBuffer,
 		out->uniformSize = uniformBufferSize;
 		out->dev = dev;
 
-		_vk2dRendererAddShader(out);
-		_vk2dShaderBuildPipe(out);
+		vk2dIRendererAddShader(out);
+		vk2dIShaderBuildPipe(out);
 	} else {
 		vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate shader.");
 	}
@@ -99,21 +95,21 @@ VK2DShader vk2dShaderFrom(const uint8_t *vertexShaderBuffer,
 
 VK2DShader vk2dSlangLoad(const char *slangFile) {
 	uint32_t size;
-	const char *file = (void *)_vk2dLoadFile(slangFile, &size);
+	const char *file = (void *)vk2dILoadFile(slangFile, &size);
 
 	if (!file) {
 		return NULL;
 	}
 
 	VK2DCompiledShaders compiledShaders;
-	if (!_vk2dShaderCompile(file, size, &compiledShaders)) {
+	if (!vk2dIShaderCompile(file, size, &compiledShaders)) {
 		free((void *)file);
 		return NULL;
 	}
 	free((void *)file);
 
 	uint32_t vertShaderSize;
-	const uint8_t *vertShader = _vk2dRendererGetUserShader(&vertShaderSize);
+	const uint8_t *vertShader = vk2dIRendererGetUserShader(&vertShaderSize);
 	VK2DShader shader = vk2dShaderFrom(
 	    vertShader, vertShaderSize, (void *)compiledShaders.fragmentSpirv,
 	    compiledShaders.fragmentSpirvSize, compiledShaders.userDataSize);
@@ -123,12 +119,12 @@ VK2DShader vk2dSlangLoad(const char *slangFile) {
 
 VK2DShader vk2dSlangFrom(const char *slangFile, int slangFileSize) {
 	VK2DCompiledShaders compiledShaders;
-	if (!_vk2dShaderCompile(slangFile, slangFileSize, &compiledShaders)) {
+	if (!vk2dIShaderCompile(slangFile, slangFileSize, &compiledShaders)) {
 		return NULL;
 	}
 
 	uint32_t vertShaderSize;
-	const uint8_t *vertShader = _vk2dRendererGetUserShader(&vertShaderSize);
+	const uint8_t *vertShader = vk2dIRendererGetUserShader(&vertShaderSize);
 	VK2DShader shader = vk2dShaderFrom(
 	    vertShader, vertShaderSize, (void *)compiledShaders.fragmentSpirv,
 	    compiledShaders.fragmentSpirvSize, compiledShaders.userDataSize);
@@ -139,7 +135,7 @@ VK2DShader vk2dSlangFrom(const char *slangFile, int slangFileSize) {
 void vk2dShaderFree(VK2DShader shader) {
 	uint32_t i;
 	if (vk2dRendererGetPointer() != NULL)
-		_vk2dRendererRemoveShader(shader);
+		vk2dIRendererRemoveShader(shader);
 	if (shader != NULL) {
 		vk2dPipelineFree(shader->pipe);
 		free(shader->spvVert);

@@ -27,7 +27,7 @@ struct VK2DUpload {
 	struct VK2DUpload *next;
 };
 
-void _vk2dRendererRetire(void *resource, void (*destroy)(void *)) {
+void vk2dIRendererRetire(void *resource, void (*destroy)(void *)) {
 	if (resource == NULL)
 		return;
 	VK2DRenderer renderer = vk2dRendererGetPointer();
@@ -50,7 +50,7 @@ void _vk2dRendererRetire(void *resource, void (*destroy)(void *)) {
 	renderer->retiredResources = entry;
 }
 
-void _vk2dRendererCollectRetired(bool force) {
+void vk2dIRendererCollectRetired(bool force) {
 	VK2DRenderer renderer = vk2dRendererGetPointer();
 	renderer->destroyingResources = true;
 	struct VK2DRetiredResource **link = &renderer->retiredResources;
@@ -67,7 +67,7 @@ void _vk2dRendererCollectRetired(bool force) {
 	renderer->destroyingResources = false;
 }
 
-bool _vk2dRendererFlushUploads(void) {
+bool vk2dIRendererFlushUploads(void) {
 	VK2DRenderer renderer = vk2dRendererGetPointer();
 	for (struct VK2DUpload *upload = renderer->uploads; upload != NULL;
 	     upload = upload->next) {
@@ -105,7 +105,7 @@ static struct VK2DUpload *beginUpload(VkDeviceSize size) {
 		if (upload->recording) {
 			if (size <= upload->staging->size - upload->used)
 				return upload;
-			if (!_vk2dRendererFlushUploads())
+			if (!vk2dIRendererFlushUploads())
 				return NULL;
 			break;
 		}
@@ -205,7 +205,7 @@ static struct VK2DUpload *beginUpload(VkDeviceSize size) {
 	return upload;
 }
 
-bool _vk2dRendererUploadImage(VK2DImage image, const void *pixels, uint32_t x,
+bool vk2dIRendererUploadImage(VK2DImage image, const void *pixels, uint32_t x,
                               uint32_t y, uint32_t width, uint32_t height,
                               bool initial) {
 	VkDeviceSize size = (VkDeviceSize)width * height * 4;
@@ -248,7 +248,7 @@ bool _vk2dRendererUploadImage(VK2DImage image, const void *pixels, uint32_t x,
 	return true;
 }
 
-void _vk2dRendererDestroyUploads(void) {
+void vk2dIRendererDestroyUploads(void) {
 	VK2DRenderer renderer = vk2dRendererGetPointer();
 	while (renderer->uploads != NULL) {
 		struct VK2DUpload *upload = renderer->uploads;
@@ -265,7 +265,7 @@ void _vk2dRendererDestroyUploads(void) {
 	}
 }
 
-void _vk2dRendererCreatePipelineCache(void) {
+void vk2dIRendererCreatePipelineCache(void) {
 	VK2DRenderer renderer = vk2dRendererGetPointer();
 	const VkPhysicalDeviceProperties *props = &renderer->pd->props;
 	char *directory =
@@ -283,7 +283,7 @@ void _vk2dRendererCreatePipelineCache(void) {
 			if (file != NULL) {
 				if (fseek(file, 0, SEEK_END) == 0) {
 					long length = ftell(file);
-					if (length >= 32 && length <= 64 * 1024 * 1024 &&
+					if (length >= 32 && length <= (long)64 * 1024 * 1024 &&
 					    fseek(file, 0, SEEK_SET) == 0) {
 						data = malloc((size_t)length);
 						if (data != NULL && fread(data, 1, (size_t)length,
@@ -328,7 +328,7 @@ void _vk2dRendererCreatePipelineCache(void) {
 	}
 }
 
-void _vk2dRendererDestroyPipelineCache(void) {
+void vk2dIRendererDestroyPipelineCache(void) {
 	VK2DRenderer renderer = vk2dRendererGetPointer();
 	if (renderer->pipelineCache != VK_NULL_HANDLE) {
 		size_t size = 0;

@@ -8,41 +8,41 @@
 
 /// \brief Gets the vertex input information for VK2DVertexTexture (Uses static
 /// variables to persist attached descriptions)
-VkPipelineVertexInputStateCreateInfo _vk2dGetTextureVertexInputState();
+VkPipelineVertexInputStateCreateInfo vk2dIGetTextureVertexInputState();
 
 /// \brief Gets the vertex input information for VK2DVertex3D (Uses static
 /// variables to persist attached descriptions)
-VkPipelineVertexInputStateCreateInfo _vk2dGetModelVertexInputState();
+VkPipelineVertexInputStateCreateInfo vk2dIGetModelVertexInputState();
 
 /// \brief Gets the vertex input information for the instancing pipeline
-VkPipelineVertexInputStateCreateInfo _vk2dGetInstanceVertexInputState();
+VkPipelineVertexInputStateCreateInfo vk2dIGetInstanceVertexInputState();
 
 /// \brief Gets the vertex input information for the shadows pipeline
-VkPipelineVertexInputStateCreateInfo _vk2dGetShadowsVertexInputState();
+VkPipelineVertexInputStateCreateInfo vk2dIGetShadowsVertexInputState();
 
 /// \brief Gets the vertex input information for VK2DVertexColour (Uses static
 /// variables to persist attached descriptions)
-VkPipelineVertexInputStateCreateInfo _vk2dGetColourVertexInputState();
+VkPipelineVertexInputStateCreateInfo vk2dIGetColourVertexInputState();
 
 /// \brief Prints a matrix
-void _vk2dPrintMatrix(FILE *out, mat4 m, const char *prefix);
+void vk2dIPrintMatrix(FILE *out, mat4 m, const char *prefix);
 
 /// \brief Prints a UBO all fancy like
-void _vk2dPrintUBO(FILE *out, VK2DUniformBufferObject ubo);
+void vk2dIPrintUBO(FILE *out, VK2DUniformBufferObject ubo);
 
 /// \brief Checks if a file exists
-bool _vk2dFileExists(const char *filename);
+bool vk2dIFileExists(const char *filename);
 
 /// \brief Loads a file into a buffer and returns it (as well as its size)
-unsigned char *_vk2dLoadFile(const char *filename, uint32_t *size);
+unsigned char *vk2dILoadFile(const char *filename, uint32_t *size);
 
 /// \brief Copies a string
-unsigned char *_vk2dCopyBuffer(const void *buffer, int size);
+unsigned char *vk2dICopyBuffer(const void *buffer, int size);
 
 /// \brief The internal texture creation function
-VK2DTexture _vk2dTextureFromInternal(const void *data, int size,
+VK2DTexture vk2dITextureFromInternal(const void *data, int size,
                                      bool mainThread);
 
 /// \brief The internal model creation function
-VK2DModel _vk2dModelFromInternal(const void *objFile, uint32_t objFileSize,
+VK2DModel vk2dIModelFromInternal(const void *objFile, uint32_t objFileSize,
                                  VK2DTexture texture, bool mainThread);

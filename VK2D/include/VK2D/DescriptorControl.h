@@ -40,6 +40,21 @@ VkDescriptorSet vk2dDescConGetBufferSet(VK2DDescCon descCon, VK2DBuffer buffer);
 /// \return Returns a new descriptor set
 VkDescriptorSet vk2dDescConGetSet(VK2DDescCon descCon);
 
+/// \brief Returns a descriptor set bound to a buffer that the caller owns until
+/// it hands it back with vk2dDescConRecycleSet. Unlike vk2dDescConGetBufferSet
+/// the set survives vk2dDescConReset.
+/// \param descCon Descriptor controller to pull the set from
+/// \param buffer Buffer to bind to the descriptor set
+/// \return Returns a descriptor set, or VK_NULL_HANDLE on failure
+VkDescriptorSet vk2dDescConAcquireBufferSet(VK2DDescCon descCon,
+                                            VK2DBuffer buffer);
+
+/// \brief Gives a set from vk2dDescConAcquireBufferSet back for reuse. Only
+/// call once the GPU can no longer be reading the set.
+/// \param descCon Descriptor controller the set came from
+/// \param set Set to recycle
+void vk2dDescConRecycleSet(VK2DDescCon descCon, VkDescriptorSet set);
+
 /// \brief Creates, updates, and returns a descriptor set ready to be bound to a
 /// command buffer
 /// \param descCon Descriptor controller to pull the set from

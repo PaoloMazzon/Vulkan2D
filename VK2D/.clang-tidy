@@ -1,0 +1,61 @@
+# Lint policy for the Vulkan2D library sources (VK2D/src and VK2D/VK2D).
+# Checks follow the Mellangan root config, minus the ones that fight the C
+# Vulkan idioms used here.
+
+Checks: >
+  -*,
+  clang-diagnostic-*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-signed-bitwise,
+  -bugprone-float-loop-counter,
+  -bugprone-branch-clone,
+  -bugprone-narrowing-conversions,
+  -bugprone-throwing-static-initialization,
+  -bugprone-multi-level-implicit-pointer-conversion,
+  -bugprone-invalid-enum-default-initialization,
+  -bugprone-switch-missing-default-case,
+  performance-*,
+  -performance-type-promotion-in-math-fn,
+  -performance-no-int-to-ptr,
+  readability-*,
+  -readability-magic-numbers,
+  -readability-function-cognitive-complexity,
+  -readability-identifier-length,
+  -readability-implicit-bool-conversion,
+  -readability-braces-around-statements,
+  -readability-isolate-declaration,
+  -readability-named-parameter,
+  -readability-uppercase-literal-suffix,
+  -readability-math-missing-parentheses,
+  -readability-inconsistent-ifelse-braces,
+  -readability-avoid-nested-conditional-operator,
+  -readability-trailing-comma,
+  -readability-avoid-return-with-void-value,
+  -readability-use-anyofallof,
+  -readability-simplify-boolean-expr,
+  -readability-make-member-function-const,
+  -readability-non-const-parameter,
+  -readability-else-after-return,
+  -readability-redundant-nested-if,
+  -readability-redundant-parentheses,
+  modernize-*,
+  -modernize-avoid-c-arrays,
+  -modernize-avoid-c-style-cast,
+  -modernize-use-trailing-return-type,
+  -modernize-use-nodiscard,
+  -modernize-use-designated-initializers,
+  -modernize-use-auto,
+  -modernize-use-integer-sign-comparison,
+  -modernize-use-ranges,
+  -modernize-raw-string-literal,
+  -modernize-macro-to-enum,
+  misc-redundant-expression,
+  misc-unused-using-decls,
+  -clang-analyzer-optin.core.EnumCastOutOfRange
+
+HeaderFilterRegex: '/VK2D/(src|VK2D)/'
+
+FormatStyle: file
+...

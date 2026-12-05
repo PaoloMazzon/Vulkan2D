@@ -14,7 +14,7 @@ using namespace slang;
 static Slang::ComPtr<IGlobalSession> gGlobalSession;
 #endif // DISABLE_SHADER_COMPILATION
 
-void _vk2dInitShaderCompiler() {
+void vk2dIInitShaderCompiler() {
 #ifndef DISABLE_SHADER_COMPILATION
 	// Create the global session
 	SlangGlobalSessionDesc globalSessionDesc = {0};
@@ -28,11 +28,11 @@ void _vk2dInitShaderCompiler() {
 #endif // DISABLE_SHADER_COMPILATION
 }
 
-void _vk2dQuitShaderCompiler() {
+void vk2dIQuitShaderCompiler() {
 	// nothing yet
 }
 
-bool _vk2dShaderCompile(const char *shader, uint32_t shaderSize,
+bool vk2dIShaderCompile(const char *shader, uint32_t shaderSize,
                         VK2DCompiledShaders *compiledShaders) {
 #ifndef DISABLE_SHADER_COMPILATION
 	memset(compiledShaders, 0, sizeof(VK2DCompiledShaders));

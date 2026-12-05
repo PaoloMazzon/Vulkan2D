@@ -12,8 +12,65 @@ concurrency:
 
 env:
   VULKAN_VERSION: 1.4.363.0
+  LLVM_VERSION: 23
 
 jobs:
+  lint:
+    name: Lint (clang-format, clang-tidy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Submodules
+        run: git submodule update --init --depth 1 extern/SDL extern/VulkanMemoryAllocator
+
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config libx11-dev libxext-dev libwayland-dev libxkbcommon-dev
+          curl -sSfL https://apt.llvm.org/llvm.sh -o llvm.sh
+          sudo bash llvm.sh "$LLVM_VERSION"
+          sudo apt-get install -y "clang-format-$LLVM_VERSION" "clang-tidy-$LLVM_VERSION"
+
+      - name: Cache Vulkan SDK
+        id: vulkan-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/vulkansdk/${{ env.VULKAN_VERSION }}
+          key: vulkan-sdk-linux-${{ env.VULKAN_VERSION }}
+
+      - name: Install Vulkan SDK
+        if: steps.vulkan-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/vulkansdk
+          curl -sSfL "https://sdk.lunarg.com/sdk/download/$VULKAN_VERSION/linux/vulkansdk-linux-x86_64-$VULKAN_VERSION.tar.xz" \
+            | tar -xJ -C ~/vulkansdk
+
+      - name: Configure (compile database only)
+        run: >
+          VULKAN_SDK=~/vulkansdk/$VULKAN_VERSION/x86_64
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          -DCMAKE_C_COMPILER=clang-$LLVM_VERSION -DCMAKE_CXX_COMPILER=clang++-$LLVM_VERSION
+          -DVK2D_DISABLE_SHADERS=ON
+
+      # Library sources only; vendored single-header libraries and generated shader blobs keep
+      # their upstream form.
+      - name: List files
+        run: |
+          git ls-files VK2D | grep -E '\.(c|cpp|h)$' \
+            | grep -vE '/(Blobs\.h|nuklear[^/]*|stb_image\.h|tinyobj_loader_c\.h|uthash\.h)$' > lint-files.txt
+          wc -l lint-files.txt
+
+      - name: clang-format
+        run: xargs -a lint-files.txt "clang-format-$LLVM_VERSION" --dry-run -Werror
+
+      - name: clang-tidy
+        run: |
+          grep -E '\.(c|cpp)$' lint-files.txt \
+            | xargs -P "$(nproc)" -n 1 "clang-tidy-$LLVM_VERSION" -p build --quiet --warnings-as-errors='*'
+
+
   build:
     name: ${{ matrix.os.name }}, shaders ${{ matrix.shaders }}
     runs-on: ${{ matrix.os.runner }}

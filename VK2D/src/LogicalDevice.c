@@ -290,7 +290,7 @@ VkCommandBuffer vk2dLogicalDeviceGetSingleUseBuffer(VK2DLogicalDevice dev) {
 
 void vk2dLogicalDeviceSubmitSingleBuffer(VK2DLogicalDevice dev,
                                          VkCommandBuffer buffer) {
-	if (!_vk2dRendererFlushUploads())
+	if (!vk2dIRendererFlushUploads())
 		return;
 	VkSubmitInfo submitInfo = vk2dInitSubmitInfo(
 	    &buffer, 1, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE);

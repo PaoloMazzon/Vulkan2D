@@ -154,4 +154,4 @@ static void destroyBuffer(void *resource) {
 	}
 }
 
-void vk2dBufferFree(VK2DBuffer buf) { _vk2dRendererRetire(buf, destroyBuffer); }
+void vk2dBufferFree(VK2DBuffer buf) { vk2dIRendererRetire(buf, destroyBuffer); }

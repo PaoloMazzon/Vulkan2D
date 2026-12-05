@@ -7,8 +7,8 @@
 #include "VK2D/Renderer.h"
 #include "VK2D/Validation.h"
 
-void _vk2dCameraUpdateUBO(VK2DUniformBufferObject *ubo, VK2DCameraSpec *camera);
-void _vk2dRendererFlushUBOBuffer(uint32_t frame, int camera);
+void vk2dICameraUpdateUBO(VK2DUniformBufferObject *ubo, VK2DCameraSpec *camera);
+void vk2dIRendererFlushUBOBuffer(uint32_t frame, int camera);
 VK2DCameraIndex vk2dCameraCreate(VK2DCameraSpec spec) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
 	if (gRenderer == NULL) {

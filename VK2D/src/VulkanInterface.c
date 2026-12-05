@@ -19,19 +19,19 @@ void vk2dVulkanSubmitSingleUseBuffer(VkCommandBuffer buffer) {
 
 VkCommandBuffer vk2dVulkanGetDrawBuffer() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	_vk2dRendererResetBoundPointers();
+	vk2dIRendererResetBoundPointers();
 	return gRenderer->commandBuffer[gRenderer->scImageIndex];
 }
 
 VkCommandBuffer vk2dVulkanGetComputeBuffer() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	_vk2dRendererResetBoundPointers();
+	vk2dIRendererResetBoundPointers();
 	return gRenderer->computeCommandBuffer[gRenderer->scImageIndex];
 }
 
 VkCommandBuffer vk2dVulkanGetCopyBuffer() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	_vk2dRendererResetBoundPointers();
+	vk2dIRendererResetBoundPointers();
 	return gRenderer->dbCommandBuffer[gRenderer->scImageIndex];
 }
 

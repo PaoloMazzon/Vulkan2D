@@ -16,7 +16,7 @@
 #include <math.h>
 #include <stdlib.h>
 
-static bool _vk2dTextureAddToTextureArray(VK2DTexture tex) {
+static bool vk2dITextureAddToTextureArray(VK2DTexture tex) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
 	if (tex == NULL || vk2dStatusFatal())
 		return false;
@@ -56,7 +56,7 @@ static bool _vk2dTextureAddToTextureArray(VK2DTexture tex) {
 	return true;
 }
 
-VK2DTexture _vk2dTextureLoadFromImageInternal(VK2DImage image,
+VK2DTexture vk2dITextureLoadFromImageInternal(VK2DImage image,
                                               bool mainThread) {
 	if (image == NULL || vk2dStatusFatal())
 		return NULL;
@@ -69,7 +69,7 @@ VK2DTexture _vk2dTextureLoadFromImageInternal(VK2DImage image,
 		out->img = image;
 		// Register here once for all image-loading paths, including file and
 		// memory loads.
-		if (!_vk2dTextureAddToTextureArray(out)) {
+		if (!vk2dITextureAddToTextureArray(out)) {
 			free(out);
 			return NULL;
 		}
@@ -81,10 +81,10 @@ VK2DTexture _vk2dTextureLoadFromImageInternal(VK2DImage image,
 }
 
 VK2DTexture vk2dTextureLoadFromImage(VK2DImage image) {
-	return _vk2dTextureLoadFromImageInternal(image, true);
+	return vk2dITextureLoadFromImageInternal(image, true);
 }
 
-VK2DTexture _vk2dTextureFromInternal(const void *data, int size,
+VK2DTexture vk2dITextureFromInternal(const void *data, int size,
                                      bool mainThread) {
 	VK2DImage image;
 	VK2DTexture out = NULL;
@@ -95,7 +95,7 @@ VK2DTexture _vk2dTextureFromInternal(const void *data, int size,
 		image = vk2dImageFromPixels(vk2dRendererGetDevice(), pixels, x, y,
 		                            mainThread);
 		if (image != NULL) {
-			out = _vk2dTextureLoadFromImageInternal(image, mainThread);
+			out = vk2dITextureLoadFromImageInternal(image, mainThread);
 			if (out != NULL)
 				out->imgHandled = true;
 			else
@@ -113,7 +113,7 @@ VK2DTexture _vk2dTextureFromInternal(const void *data, int size,
 }
 
 VK2DTexture vk2dTextureFrom(const void *data, int size) {
-	VK2DTexture tex = _vk2dTextureFromInternal(data, size, true);
+	VK2DTexture tex = vk2dITextureFromInternal(data, size, true);
 	if (tex == NULL)
 		vk2dLogError("Failed to load texture from data of size %i.", size);
 	return tex;
@@ -122,22 +122,22 @@ VK2DTexture vk2dTextureFrom(const void *data, int size) {
 VK2DTexture vk2dTextureLoad(const char *filename) {
 	uint32_t size;
 	VK2DTexture tex = NULL;
-	void *data = _vk2dLoadFile(filename, &size);
+	void *data = vk2dILoadFile(filename, &size);
 	if (data != NULL) {
-		tex = _vk2dTextureFromInternal(data, size, true);
+		tex = vk2dITextureFromInternal(data, size, true);
 		free(data);
 	} else {
 	}
 	return tex;
 }
 
-void _vk2dCameraUpdateUBO(VK2DUniformBufferObject *ubo, VK2DCameraSpec *camera,
+void vk2dICameraUpdateUBO(VK2DUniformBufferObject *ubo, VK2DCameraSpec *camera,
                           int index);
-void _vk2dImageTransitionImageLayout(VK2DLogicalDevice dev, VkImage image,
+void vk2dIImageTransitionImageLayout(VK2DLogicalDevice dev, VkImage image,
                                      VkImageLayout oldLayout,
                                      VkImageLayout newLayout, bool mainThread);
-void _vk2dRendererAddTarget(VK2DTexture tex);
-void _vk2dRendererRemoveTarget(VK2DTexture tex);
+void vk2dIRendererAddTarget(VK2DTexture tex);
+void vk2dIRendererRemoveTarget(VK2DTexture tex);
 VK2DTexture vk2dTextureCreate(float width, float height) {
 	VK2DRenderer renderer = vk2dRendererGetPointer();
 
@@ -173,7 +173,7 @@ VK2DTexture vk2dTextureCreate(float width, float height) {
 		    (VkSampleCountFlagBits)renderer->config.msaa);
 		if (texture->sampledImg == NULL)
 			goto fail;
-		_vk2dImageTransitionImageLayout(
+		vk2dIImageTransitionImageLayout(
 		    device, texture->sampledImg->img, VK_IMAGE_LAYOUT_UNDEFINED,
 		    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, true);
 	}
@@ -183,7 +183,7 @@ VK2DTexture vk2dTextureCreate(float width, float height) {
 	    (VkSampleCountFlagBits)renderer->config.msaa);
 	if (texture->depthBuffer == NULL || vk2dStatusFatal())
 		goto fail;
-	_vk2dImageTransitionImageLayout(
+	vk2dIImageTransitionImageLayout(
 	    device, texture->img->img, VK_IMAGE_LAYOUT_UNDEFINED,
 	    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, true);
 	VkImageView views[3] = {texture->img->view, texture->depthBuffer->view,
@@ -215,17 +215,17 @@ VK2DTexture vk2dTextureCreate(float width, float height) {
 	                         width,
 	                         height};
 	VK2DUniformBufferObject ubo = {0};
-	_vk2dCameraUpdateUBO(&ubo, &camera, 0);
+	vk2dICameraUpdateUBO(&ubo, &camera, 0);
 	texture->ubo = vk2dBufferLoad(
 	    device, sizeof(ubo), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, &ubo, true);
 	if (texture->ubo == NULL || vk2dStatusFatal())
 		goto fail;
 	texture->uboSet =
-	    vk2dDescConGetBufferSet(renderer->descConVP, texture->ubo);
+	    vk2dDescConAcquireBufferSet(renderer->descConVP, texture->ubo);
 	if (texture->uboSet == VK_NULL_HANDLE ||
-	    !_vk2dTextureAddToTextureArray(texture))
+	    !vk2dITextureAddToTextureArray(texture))
 		goto fail;
-	_vk2dRendererAddTarget(texture);
+	vk2dIRendererAddTarget(texture);
 	return texture;
 fail:
 	vk2dTextureFree(texture);
@@ -270,6 +270,9 @@ static void destroyTexture(void *resource) {
 		vkDestroyFramebuffer(renderer->ld->dev, texture->fbo, NULL);
 	if (texture->imgHandled)
 		vk2dImageFree(texture->img);
+	// Runs once the GPU is done with the target, so its set can be reused
+	if (texture->uboSet != VK_NULL_HANDLE)
+		vk2dDescConRecycleSet(renderer->descConVP, texture->uboSet);
 	vk2dBufferFree(texture->ubo);
 	vk2dImageFree(texture->sampledImg);
 	vk2dImageFree(texture->depthBuffer);
@@ -285,8 +288,8 @@ void vk2dTextureFree(VK2DTexture tex) {
 	VK2DRenderer renderer = vk2dRendererGetPointer();
 	if (renderer->target == tex && renderer->procedStartFrame)
 		vk2dRendererSetTarget(VK2D_TARGET_SCREEN);
-	_vk2dRendererRemoveTarget(tex);
-	_vk2dRendererRetire(tex, destroyTexture);
+	vk2dIRendererRemoveTarget(tex);
+	vk2dIRendererRetire(tex, destroyTexture);
 }
 
 uint32_t vk2dTextureGetID(VK2DTexture tex) {

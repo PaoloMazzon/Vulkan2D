@@ -7,7 +7,7 @@
 #include "VK2D/Validation.h"
 #include <stdlib.h>
 
-VK2DPolygon _vk2dPolygonCreate(VK2DLogicalDevice dev, void *data, uint32_t size,
+VK2DPolygon vk2dIPolygonCreate(VK2DLogicalDevice dev, void *data, uint32_t size,
                                VK2DVertexType type) {
 	VK2DPolygon poly = malloc(sizeof(struct VK2DPolygon_t));
 
@@ -29,7 +29,7 @@ VK2DPolygon _vk2dPolygonCreate(VK2DLogicalDevice dev, void *data, uint32_t size,
 VK2DPolygon vk2dPolygonShapeCreateRaw(VK2DVertexColour *vertexData,
                                       uint32_t vertexCount) {
 	VK2DLogicalDevice dev = vk2dRendererGetDevice();
-	VK2DPolygon poly = _vk2dPolygonCreate(
+	VK2DPolygon poly = vk2dIPolygonCreate(
 	    dev, vertexData, sizeof(VK2DVertexColour) * vertexCount,
 	    VK2D_VERTEX_TYPE_SHAPE);
 	if (poly != NULL)

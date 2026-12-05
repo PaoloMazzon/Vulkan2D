@@ -29,7 +29,7 @@ Uint32 amask = 0xff000000;
 
 // Internal functions
 
-void _vk2dImageTransitionImageLayout(VK2DLogicalDevice dev, VkImage image,
+void vk2dIImageTransitionImageLayout(VK2DLogicalDevice dev, VkImage image,
                                      VkImageLayout oldLayout,
                                      VkImageLayout newLayout, bool mainThread) {
 	VkCommandBuffer buffer = vk2dLogicalDeviceGetSingleUseBuffer(dev);
@@ -187,7 +187,7 @@ VK2DImage vk2dImageFromPixels(VK2DLogicalDevice dev, const void *pixels,
 	    VK_SAMPLE_COUNT_1_BIT);
 
 	if (image != NULL &&
-	    !_vk2dRendererUploadImage(image, pixels, 0, 0, width, height, true)) {
+	    !vk2dIRendererUploadImage(image, pixels, 0, 0, width, height, true)) {
 		vk2dImageFree(image);
 		return NULL;
 	}
@@ -227,7 +227,7 @@ bool vk2dImageUpdate(VK2DImage img, const void *pixels, int x, int y, int w,
 
 	if (vk2dStatusFatal())
 		return false;
-	return _vk2dRendererUploadImage(img, pixels, x, y, w, h, false);
+	return vk2dIRendererUploadImage(img, pixels, x, y, w, h, false);
 }
 
 static void destroyImage(void *resource) {
@@ -239,4 +239,4 @@ static void destroyImage(void *resource) {
 		free(img);
 	}
 }
-void vk2dImageFree(VK2DImage img) { _vk2dRendererRetire(img, destroyImage); }
+void vk2dImageFree(VK2DImage img) { vk2dIRendererRetire(img, destroyImage); }

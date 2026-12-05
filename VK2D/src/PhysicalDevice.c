@@ -11,7 +11,7 @@
 #include <stdlib.h>
 
 static VkPhysicalDevice *
-_vk2dPhysicalDeviceGetPhysicalDevices(VkInstance instance, uint32_t *size) {
+vk2dIPhysicalDeviceGetPhysicalDevices(VkInstance instance, uint32_t *size) {
 	VkPhysicalDevice *devices = NULL;
 
 	// Find out how many devices we have, allocate that amount, then fill in the
@@ -40,7 +40,7 @@ _vk2dPhysicalDeviceGetPhysicalDevices(VkInstance instance, uint32_t *size) {
 	return devices;
 }
 
-static bool _vk2dPhysicalDeviceSupportsQueueFamilies(VkInstance instance,
+static bool vk2dIPhysicalDeviceSupportsQueueFamilies(VkInstance instance,
                                                      VkPhysicalDevice dev,
                                                      VK2DPhysicalDevice out) {
 	uint32_t queueFamilyCount = 0;
@@ -83,7 +83,7 @@ static bool _vk2dPhysicalDeviceSupportsQueueFamilies(VkInstance instance,
 }
 
 // Checks if a device is supported, loading all the queue families if so
-static bool _vk2dPhysicalDeviceSupported(VkInstance instance,
+static bool vk2dIPhysicalDeviceSupported(VkInstance instance,
                                          VkPhysicalDevice dev,
                                          VkPhysicalDeviceProperties *props,
                                          VK2DPhysicalDevice out) {
@@ -121,13 +121,13 @@ static bool _vk2dPhysicalDeviceSupported(VkInstance instance,
 	    !indexing.descriptorBindingSampledImageUpdateAfterBind ||
 	    !indexing.descriptorBindingUniformBufferUpdateAfterBind)
 		return false;
-	return _vk2dPhysicalDeviceSupportsQueueFamilies(instance, dev, out);
+	return vk2dIPhysicalDeviceSupportsQueueFamilies(instance, dev, out);
 }
 
 VkPhysicalDeviceProperties *vk2dPhysicalDeviceGetList(VkInstance instance,
                                                       uint32_t *size) {
 	VkPhysicalDevice *devs =
-	    _vk2dPhysicalDeviceGetPhysicalDevices(instance, size);
+	    vk2dIPhysicalDeviceGetPhysicalDevices(instance, size);
 	VkPhysicalDeviceProperties *props = NULL;
 
 	if (devs != NULL) {
@@ -147,19 +147,19 @@ VkPhysicalDeviceProperties *vk2dPhysicalDeviceGetList(VkInstance instance,
 }
 
 static VkPhysicalDevice
-_vk2dPhysicalDeviceGetBestDevice(VkInstance instance, VK2DPhysicalDevice out,
+vk2dIPhysicalDeviceGetBestDevice(VkInstance instance, VK2DPhysicalDevice out,
                                  int32_t preferredDevice, bool *foundPrimary) {
 	uint32_t devCount = 0;
 	VkPhysicalDevice choice = VK_NULL_HANDLE;
 	VkPhysicalDeviceProperties choiceProps;
 	*foundPrimary = false;
 	VkPhysicalDevice *devs =
-	    _vk2dPhysicalDeviceGetPhysicalDevices(instance, &devCount);
+	    vk2dIPhysicalDeviceGetPhysicalDevices(instance, &devCount);
 	if (devs != NULL && preferredDevice == VK2D_DEVICE_BEST_FIT) {
 		uint32_t i;
 		for (i = 0; i < devCount && !(*foundPrimary); i++) {
 			vkGetPhysicalDeviceProperties(devs[i], &choiceProps);
-			if (_vk2dPhysicalDeviceSupported(instance, devs[i], &choiceProps,
+			if (vk2dIPhysicalDeviceSupported(instance, devs[i], &choiceProps,
 			                                 out)) {
 				if (choiceProps.deviceType ==
 				    VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
@@ -175,7 +175,7 @@ _vk2dPhysicalDeviceGetBestDevice(VkInstance instance, VK2DPhysicalDevice out,
 		    (uint32_t)preferredDevice < devCount) {
 			choice = devs[preferredDevice];
 			vkGetPhysicalDeviceProperties(choice, &choiceProps);
-			if (!_vk2dPhysicalDeviceSupported(instance, choice, &choiceProps,
+			if (!vk2dIPhysicalDeviceSupported(instance, choice, &choiceProps,
 			                                  out))
 				choice = VK_NULL_HANDLE;
 		} else {
@@ -196,7 +196,7 @@ VK2DPhysicalDevice vk2dPhysicalDeviceFind(VkInstance instance,
 	bool foundPrimary;
 
 	if (out != NULL) {
-		choice = _vk2dPhysicalDeviceGetBestDevice(
+		choice = vk2dIPhysicalDeviceGetBestDevice(
 		    instance, out, preferredDevice, &foundPrimary);
 		if (choice != VK_NULL_HANDLE)
 			vkGetPhysicalDeviceProperties(choice, &choiceProps);

@@ -54,10 +54,10 @@ void vk2dDescriptorBufferReserveSpace(VK2DDescriptorBuffer db,
 /// \brief Finishes tasks that need to be done in command buffers before the
 /// queue is submitted
 /// \param db Descriptor buffer to finish the frame on
-/// \param copyBuffer A (likely new) command buffer in recording state that will
-/// have the memory copy placed into it
+/// \param commandBuffer A (likely new) command buffer in recording state that
+/// will have the memory copy placed into it
 void vk2dDescriptorBufferEndFrame(VK2DDescriptorBuffer db,
-                                  VkCommandBuffer copyBuffer);
+                                  VkCommandBuffer commandBuffer);
 
 /// \brief Records a pipeline barrier to block compute until copy is done
 /// \param db Descriptor buffer to get the memory barriers from

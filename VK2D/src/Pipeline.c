@@ -306,5 +306,5 @@ static void destroyPipeline(void *resource) {
 }
 
 void vk2dPipelineFree(VK2DPipeline pipe) {
-	_vk2dRendererRetire(pipe, destroyPipeline);
+	vk2dIRendererRetire(pipe, destroyPipeline);
 }

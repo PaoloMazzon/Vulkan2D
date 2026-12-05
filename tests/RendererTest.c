@@ -93,6 +93,54 @@ int main(void) {
          4 * (2601 * sizeof(VK2DDrawCommand) + 8192));
   printf("[TEST] steady frames: 0 new descriptors; %llu upload bytes for 10404 sprites\n",
          (unsigned long long)(after.descriptorBytes - stats.descriptorBytes));
+
+  // Re-setting the active blend mode must leave the pending batch alone; a real change flushes.
+  VK2DBlendMode activeBlend = vk2dRendererGetBlendMode();
+  VK2DBlendMode otherBlend = activeBlend == VK2D_BLEND_MODE_ADD ? VK2D_BLEND_MODE_BLEND
+                                                                 : VK2D_BLEND_MODE_ADD;
+  SDL_PumpEvents();
+  vk2dRendererSetTarget(VK2D_TARGET_SCREEN);
+  vk2dRendererEmpty();
+  vk2dRendererDrawTexture(texture, 0, 0, 1, 1, 0, 0, 0, 0, 0, 2, 2);
+  uint64_t flushesBefore = vk2dRendererGetStats().batchFlushes;
+  vk2dRendererSetBlendMode(activeBlend);
+  assert(vk2dRendererGetStats().batchFlushes == flushesBefore);
+  vk2dRendererSetBlendMode(otherBlend);
+  assert(vk2dRendererGetStats().batchFlushes == flushesBefore + 1);
+  vk2dRendererSetBlendMode(activeBlend);
+  vk2dRendererPresent();
+  assert(!vk2dStatusFatal());
+  printf("[TEST] blend setter: redundant set flushes 0 batches, real change flushes 1\n");
+
+  // Retired targets hand their camera sets back once the GPU is done with them, so repeated
+  // create/destroy cycles stop allocating descriptor sets. Every slot is taken, so lend the churn
+  // the slot of `other` and put it back afterwards; freed slots return only after a few frames.
+  vk2dTextureFree(other);
+  vk2dImageFree(otherImage);
+  for (int i = 0; i < 4; i++)
+    frame(texture, target);
+  for (int i = 0; i < 8; i++) {
+    VK2DTexture churn = vk2dTextureCreate(16, 16);
+    assert(churn != NULL);
+    vk2dTextureFree(churn);
+    for (int f = 0; f < 4; f++)
+      frame(texture, target);
+  }
+  uint64_t churnWarm = vk2dRendererGetStats().descriptorAllocations;
+  for (int i = 0; i < 32; i++) {
+    VK2DTexture churn = vk2dTextureCreate(16, 16);
+    assert(churn != NULL);
+    vk2dTextureFree(churn);
+    for (int f = 0; f < 4; f++)
+      frame(texture, target);
+  }
+  uint64_t churnAfter = vk2dRendererGetStats().descriptorAllocations;
+  printf("[TEST] target churn: %llu descriptor allocations after warmup, %llu after 32 cycles\n",
+         (unsigned long long)churnWarm, (unsigned long long)churnAfter);
+  assert(churnAfter == churnWarm);
+  other = makeTexture(&otherImage);
+  assert(other != NULL);
+
   unsigned char targetPixels[16 * 16 * 4];
   vk2dRendererWait();
   assert(vk2dTextureCopyPixels(target, targetPixels));
@@ -122,6 +170,8 @@ int main(void) {
     vk2dRendererSetConfig(config);
     for (int i = 0; i < 3; i++)
       frame(texture, target);
+    printf("[TEST] MSAA change: swapchain rebuilt in %.2f ms\n",
+           vk2dRendererGetStats().swapchainResetMs);
     vk2dRendererWait();
     assert(vk2dTextureCopyPixels(target, targetPixels));
     assert(memcmp(targetPixels, green, sizeof(green)) == 0);
@@ -130,6 +180,7 @@ int main(void) {
   assert(SDL_SetWindowSize(window, 80, 96));
   for (int i = 0; i < 3; i++)
     frame(texture, target);
+  printf("[TEST] resize: swapchain rebuilt in %.2f ms\n", vk2dRendererGetStats().swapchainResetMs);
   assert(SDL_MinimizeWindow(window));
   uint64_t deadline = SDL_GetTicks() + 1000;
   while (!(SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) && SDL_GetTicks() < deadline) {
