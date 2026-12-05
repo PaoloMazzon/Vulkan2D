@@ -8,20 +8,25 @@
 extern "C" {
 #endif
 
-/// \brief Creates a new camera and returns the index, or returns VK2D_INVALID_CAMERA if no more cameras can be created
+/// \brief Creates a new camera and returns the index, or returns
+/// VK2D_INVALID_CAMERA if no more cameras can be created
 /// \param spec Initial state for the camera
-/// \return Either a new camera index or VK2D_INVALID_CAMERA if the camera limit has been reached
+/// \return Either a new camera index or VK2D_INVALID_CAMERA if the camera limit
+/// has been reached
 ///
 /// Cameras are created in the state `cs_Normal`.
 VK2DCameraIndex vk2dCameraCreate(VK2DCameraSpec spec);
 
 /// \brief Updates a camera with new positional data
-/// \param index Index of the camera to update (camera must not be in the state `cs_Deleted`)
+/// \param index Index of the camera to update (camera must not be in the state
+/// `cs_Deleted`)
 /// \param spec New camera spec to apply
 ///
-/// This can be called at any time, but the actual camera is only updated whenever `vk2dRendererStartFrame` is
-/// called. Any calls to this function will only be visible the next time `vk2dRendererStartFrame` is called.
-/// If `wOnScreen` or `hOnScreen` is 0, it will be replaced with the window width/height.
+/// This can be called at any time, but the actual camera is only updated
+/// whenever `vk2dRendererStartFrame` is called. Any calls to this function will
+/// only be visible the next time `vk2dRendererStartFrame` is called. If
+/// `wOnScreen` or `hOnScreen` is 0, it will be replaced with the window
+/// width/height.
 void vk2dCameraUpdate(VK2DCameraIndex index, VK2DCameraSpec spec);
 
 /// \brief Returns the spec of a specified camera
@@ -31,9 +36,11 @@ VK2DCameraSpec vk2dCameraGetSpec(VK2DCameraIndex index);
 
 /// \brief Sets the state of a camera
 /// \param index Index of the camera to update
-/// \param state The new state of the camera, if its `cs_Deleted` the camera is completely invalidated
+/// \param state The new state of the camera, if its `cs_Deleted` the camera is
+/// completely invalidated
 ///
-/// Cameras are automatically deleted with the renderer, there is no need to free each one yourself
+/// Cameras are automatically deleted with the renderer, there is no need to
+/// free each one yourself
 void vk2dCameraSetState(VK2DCameraIndex index, VK2DCameraState state);
 
 /// \brief Gets the state of a camera

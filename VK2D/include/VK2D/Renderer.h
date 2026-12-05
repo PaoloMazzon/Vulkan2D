@@ -588,12 +588,12 @@ const char *vk2dHostInformation();
 
 /// \brief Draws a rectangle using the current render colour (floats all around)
 #define vk2dDrawRectangle(x, y, w, h)                                          \
-  vk2dRendererDrawRectangle(x, y, w, h, 0, 0, 0)
+	vk2dRendererDrawRectangle(x, y, w, h, 0, 0, 0)
 
 /// \brief Draws a rectangle outline using the current render colour (floats all
 /// around)
 #define vk2dDrawRectangleOutline(x, y, w, h, lw)                               \
-  vk2dRendererDrawRectangleOutline(x, y, w, h, 0, 0, 0, lw)
+	vk2dRendererDrawRectangleOutline(x, y, w, h, 0, 0, 0, lw)
 
 /// \brief Draws a circle using the current render colour (floats all around)
 #define vk2dDrawCircle(x, y, r) vk2dRendererDrawCircle(x, y, r)
@@ -601,58 +601,58 @@ const char *vk2dHostInformation();
 /// \brief Draws a circle outline using the current render colour (floats all
 /// around)
 #define vk2dDrawCircleOutline(x, y, r, w)                                      \
-  vk2dRendererDrawCircleOutline(x, y, r, w)
+	vk2dRendererDrawCircleOutline(x, y, r, w)
 
 /// \brief Draws a line using the current render colour (floats)
 #define vk2dDrawLine(x1, y1, x2, y2) vk2dRendererDrawLine(x1, y1, x2, y2)
 
 /// \brief Draws a texture with a shader (floats)
 #define vk2dDrawShader(shader, data, texture, x, y)                            \
-  vk2dRendererDrawShader(shader, data, texture, x, y, 1, 1, 0, 0, 0, 0, 0,     \
-                         vk2dTextureWidth(texture),                            \
-                         vk2dTextureHeight(texture))
+	vk2dRendererDrawShader(shader, data, texture, x, y, 1, 1, 0, 0, 0, 0, 0,   \
+	                       vk2dTextureWidth(texture),                          \
+	                       vk2dTextureHeight(texture))
 
 /// \brief Draws a texture (x and y should be floats)
 #define vk2dDrawTexture(texture, x, y)                                         \
-  vk2dRendererDrawTexture(texture, x, y, 1, 1, 0, 0, 0, 0, 0,                  \
-                          vk2dTextureWidth(texture),                           \
-                          vk2dTextureHeight(texture))
+	vk2dRendererDrawTexture(texture, x, y, 1, 1, 0, 0, 0, 0, 0,                \
+	                        vk2dTextureWidth(texture),                         \
+	                        vk2dTextureHeight(texture))
 
 /// \brief Draws a texture in detail (floats)
 #define vk2dDrawTextureExt(texture, x, y, xscale, yscale, rot, originX,        \
                            originY)                                            \
-  vk2dRendererDrawTexture(texture, x, y, xscale, yscale, rot, originX,         \
-                          originY, 0, 0, vk2dTextureWidth(texture),            \
-                          vk2dTextureHeight(texture))
+	vk2dRendererDrawTexture(texture, x, y, xscale, yscale, rot, originX,       \
+	                        originY, 0, 0, vk2dTextureWidth(texture),          \
+	                        vk2dTextureHeight(texture))
 
 /// \brief Draws a part of a texture (x, y, xpos, ypos, w, h should be floats)
 #define vk2dDrawTexturePart(texture, x, y, xPos, yPos, w, h)                   \
-  vk2dRendererDrawTexture(texture, x, y, 1, 1, 0, 0, 0, xPos, yPos, w, h)
+	vk2dRendererDrawTexture(texture, x, y, 1, 1, 0, 0, 0, xPos, yPos, w, h)
 
 /// \brief Draws a polygon's outline (x, y, and width should be floats)
 #define vk2dDrawPolygonOutline(polygon, x, y, width)                           \
-  vk2dRendererDrawPolygon(polygon, x, y, false, width, 1, 1, 0, 0, 0)
+	vk2dRendererDrawPolygon(polygon, x, y, false, width, 1, 1, 0, 0, 0)
 
 /// \brief Draws a polygon (x and y should be floats)
 #define vk2dDrawPolygon(polygon, x, y)                                         \
-  vk2dRendererDrawPolygon(polygon, x, y, true, 0, 1, 1, 0, 0, 0)
+	vk2dRendererDrawPolygon(polygon, x, y, true, 0, 1, 1, 0, 0, 0)
 
 /// \brief Draws a model (all floats)
 #define vk2dDrawModel(model, x, y, z)                                          \
-  vk2dRendererDrawModel(model, x, y, z, 1, 1, 1, 0, 1, 0, 0, 0)
+	vk2dRendererDrawModel(model, x, y, z, 1, 1, 1, 0, 1, 0, 0, 0)
 
 /// \brief Draws a model with some extra parts (all floats)
 #define vk2dDrawModelExt(model, x, y, z, xscale, yscale, zscale)               \
-  vk2dRendererDrawModel(model, x, y, z, xscale, yscale, zscale, 0, 1, 0, 0, 0)
+	vk2dRendererDrawModel(model, x, y, z, xscale, yscale, zscale, 0, 1, 0, 0, 0)
 
 /// \brief Draws a wireframe (all floats)
 #define vk2dDrawWireframe(model, x, y, z)                                      \
-  vk2dRendererDrawWireframe(model, x, y, z, 1, 1, 1, 0, 1, 0, 0, 0, 1)
+	vk2dRendererDrawWireframe(model, x, y, z, 1, 1, 1, 0, 1, 0, 0, 0, 1)
 
 /// \brief Draws a wireframe with some extra parts (all floats)
 #define vk2dDrawWireframeExt(model, x, y, z, xscale, yscale, zscale,           \
                              lineWidth)                                        \
-  vk2dRendererDrawModel(model, x, y, z, xscale, yscale, zscale, 0, 1, 0, 0,  \
+	vk2dRendererDrawModel(model, x, y, z, xscale, yscale, zscale, 0, 1, 0, 0,  \
 	                      0, lineWidth)
 
 #ifdef __cplusplus
