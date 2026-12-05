@@ -333,6 +333,19 @@ struct VK2DRendererLimits {
 	bool supportsVRAMUsage;          ///< Whether or not the host supports accurate VRAM usage, if this is false VMA will provide a less accurate estimate
 };
 
+/// Renderer counters are cumulative since initialization; times are the latest completed sample.
+struct VK2DRendererStats {
+  uint64_t uploadedBytes;
+  uint64_t descriptorBytes;
+  uint64_t descriptorAllocations;
+  uint64_t uploadSubmissions;
+  double fenceWaitMs;
+  double uploadMs; // Descriptor-buffer transfer pass, excluding asynchronous texture uploads.
+  double computeMs;
+  double graphicsMs;
+};
+typedef struct VK2DRendererStats VK2DRendererStats;
+
 /// \brief Represents the data you need for each element in an instanced draw
 struct VK2DDrawInstance {
 	vec4 texturePos;       ///< x in tex, y in tex, w in tex, and h in tex

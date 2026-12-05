@@ -182,12 +182,20 @@ void vk2dRendererSetConfig(VK2DRendererConfig config);
 /// or render passes.
 void vk2dRendererGetVRAMUsage(float *inUse, float *total);
 
-/// \brief GPU time of a recent frame, from timestamps around its command buffers
-/// \return Milliseconds, or -1 if the device cannot time or nothing was measured yet
-/// \note The value lags a frame or two behind: it is read once that frame's fence has signalled.
+/// \brief GPU time of a recent frame, from timestamps around its command
+/// buffers
+/// \return Milliseconds, or -1 if the device cannot time or nothing was
+/// measured yet
+/// \note The value lags a frame or two behind: it is read once that frame's
+/// fence has signalled.
 double vk2dRendererGetGPUFrameTime();
 
-/// \brief Properties of the physical device in use (name, vendor, driver and API versions, limits)
+/// Cumulative allocation/transfer counters and latest GPU pass and CPU
+/// fence-wait times.
+VK2DRendererStats vk2dRendererGetStats();
+
+/// \brief Properties of the physical device in use (name, vendor, driver and
+/// API versions, limits)
 /// \return NULL if the renderer is not initialized
 const VkPhysicalDeviceProperties *vk2dRendererGetDeviceProperties();
 
@@ -644,8 +652,8 @@ const char *vk2dHostInformation();
 /// \brief Draws a wireframe with some extra parts (all floats)
 #define vk2dDrawWireframeExt(model, x, y, z, xscale, yscale, zscale,           \
                              lineWidth)                                        \
-  vk2dRendererDrawModel(model, x, y, z, xscale, yscale, zscale, 0, 1, 0, 0, 0, \
-                        lineWidth)
+  vk2dRendererDrawModel(model, x, y, z, xscale, yscale, zscale, 0, 1, 0, 0,  \
+	                      0, lineWidth)
 
 #ifdef __cplusplus
 }

@@ -3,13 +3,13 @@
 #include <stdlib.h>
 
 #include "VK2D/Opaque.h"
-#include "VK2D/Shader.h"
 #include "VK2D/Pipeline.h"
 #include "VK2D/Renderer.h"
-#include "VK2D/Validation.h"
-#include "VK2D/Util.h"
-#include "VK2D/ShaderCompiler.h"
 #include "VK2D/RendererMeta.h"
+#include "VK2D/Shader.h"
+#include "VK2D/ShaderCompiler.h"
+#include "VK2D/Util.h"
+#include "VK2D/Validation.h"
 
 void _vk2dRendererRemoveShader(VK2DShader shader);
 unsigned char* _vk2dLoadFile(const char *filename, uint32_t *size);
@@ -53,7 +53,9 @@ VK2DShader vk2dShaderFrom(const uint8_t *vertexShaderBuffer, int vertexShaderBuf
         vk2dRaise(VK2D_STATUS_BAD_FORMAT, "Uniform buffer size for shader is invalid, must be multiple of 4");
 		return NULL;
 	} else if (uniformBufferSize > gRenderer->limits.maxShaderBufferSize) {
-        vk2dRaise(VK2D_STATUS_BEYOND_LIMIT, "Uniform buffer of size %i is greater than the maximum allowed uniform buffer size of %i from vk2dRendererGetLimits",
+        vk2dRaise(VK2D_STATUS_BEYOND_LIMIT,
+		    "Uniform buffer of size %i is greater than the maximum allowed "
+			"uniform buffer size of %i from vk2dRendererGetLimits",
                 uniformBufferSize, gRenderer->limits.maxShaderBufferSize);
 		return NULL;
 	}
@@ -94,7 +96,7 @@ VK2DShader vk2dShaderFrom(const uint8_t *vertexShaderBuffer, int vertexShaderBuf
 
 VK2DShader vk2dSlangLoad(const char *slangFile) {
     uint32_t size;
-    const char *file = (void*)_vk2dLoadFile("assets/shader.slang", &size);
+    const char *file = (void*)_vk2dLoadFile(slangFile, &size);
 
     if (!file) {
         return NULL;

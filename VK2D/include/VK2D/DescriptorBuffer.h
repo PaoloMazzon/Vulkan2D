@@ -29,7 +29,7 @@ void vk2dDescriptorBufferBeginFrame(VK2DDescriptorBuffer db, VkCommandBuffer cop
 /// \param size Size in bytes of the data
 /// \param outBuffer Will be filled with the pointer to the internal Vulkan buffer that the memory is located in
 /// \param offset Location in outBuffer where the copied data is
-/// \warning size ***MUST*** be less than the page size specified when this is created
+/// \warning size must be positive and no larger than the page size
 void vk2dDescriptorBufferCopyData(VK2DDescriptorBuffer db, void *data, VkDeviceSize size, VkBuffer *outBuffer, VkDeviceSize *offset);
 
 /// \brief Reserves a given amount of space in the descriptor buffer and returns a buffer and offset where that size is available (mainly for compute shaders)
@@ -37,7 +37,7 @@ void vk2dDescriptorBufferCopyData(VK2DDescriptorBuffer db, void *data, VkDeviceS
 /// \param size Size to reserve in the db
 /// \param outBuffer Will be filled with the corresponding Vulkan buffer where the space is reserved
 /// \param offset Offset in the buffer where its available
-/// \warning size ***MUST*** be less than VK2D_DESCRIPTOR_BUFFER_INTERNAL_SIZE (which is 250kb by default)
+/// \warning size must be positive and no larger than the configured page size; output uses GPU-only pages
 void vk2dDescriptorBufferReserveSpace(VK2DDescriptorBuffer db, VkDeviceSize size, VkBuffer *outBuffer, VkDeviceSize *offset);
 
 /// \brief Finishes tasks that need to be done in command buffers before the queue is submitted

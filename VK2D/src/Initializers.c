@@ -147,8 +147,11 @@ VkSwapchainCreateInfoKHR vk2dInitSwapchainCreateInfoKHR(VkSurfaceKHR surface, Vk
 	swapchainCreateInfo.imageArrayLayers = 1;
 	swapchainCreateInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 	swapchainCreateInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-	swapchainCreateInfo.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+	swapchainCreateInfo.preTransform = capabilities.currentTransform;
 	swapchainCreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+  if (!(capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR))
+    swapchainCreateInfo.compositeAlpha = (VkCompositeAlphaFlagBitsKHR)
+        (capabilities.supportedCompositeAlpha & (~capabilities.supportedCompositeAlpha + 1));
 	swapchainCreateInfo.presentMode = presentMode;
 	swapchainCreateInfo.minImageCount = minImageCount;
 	swapchainCreateInfo.oldSwapchain = oldSwapchain;

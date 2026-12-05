@@ -4,6 +4,7 @@
 #include <SDL3/SDL_vulkan.h>
 
 #include "VK2D/RendererMeta.h"
+#include "VK2D/RendererResources.h"
 #include "VK2D/Validation.h"
 #include "VK2D/Initializers.h"
 #include "VK2D/Constants.h"
@@ -332,7 +333,7 @@ void _vk2dRendererCreateWindowSurface() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
 	if (gRenderer != NULL) {
         // Create the surface then load up surface relevant values
-        if (SDL_Vulkan_CreateSurface(gRenderer->window, gRenderer->vk, VK_NULL_HANDLE, &gRenderer->surface)) {
+        if (gRenderer->surface != VK_NULL_HANDLE || SDL_Vulkan_CreateSurface(gRenderer->window, gRenderer->vk, VK_NULL_HANDLE, &gRenderer->surface)) {
             VkResult result = vkGetPhysicalDeviceSurfacePresentModesKHR(gRenderer->pd->dev, gRenderer->surface, &gRenderer->presentModeCount, VK_NULL_HANDLE);
             if (result != VK_SUCCESS) {
                 vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to get present modes, Vulkan error %i.", result);
@@ -348,9 +349,38 @@ void _vk2dRendererCreateWindowSurface() {
                     return;
                 }
 
-                // You may want to search for a different format, but according to the Vulkan hardware database, 100% of systems support VK_FORMAT_B8G8R8A8_SRGB
-                gRenderer->surfaceFormat.format = VK_FORMAT_B8G8R8A8_SRGB;
-                gRenderer->surfaceFormat.colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+        uint32_t count = 0;
+        if (vkGetPhysicalDeviceSurfaceFormatsKHR(gRenderer->pd->dev, gRenderer->surface,
+            &count, NULL) != VK_SUCCESS || count == 0) {
+          vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Surface has no supported formats.");
+          return;
+        }
+        VkSurfaceFormatKHR *formats = malloc(count * sizeof(*formats));
+        if (formats == NULL) {
+          vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate surface formats.");
+          return;
+        }
+        bool found = false;
+        if (vkGetPhysicalDeviceSurfaceFormatsKHR(gRenderer->pd->dev, gRenderer->surface,
+            &count, formats) == VK_SUCCESS) {
+          for (int pass = 0; pass < 2 && !found; pass++) {
+            VkFormat preferred = pass == 0 ? VK_FORMAT_B8G8R8A8_SRGB : VK_FORMAT_R8G8B8A8_SRGB;
+            for (uint32_t i = 0; i < count; i++) {
+              if ((formats[i].format == preferred || formats[i].format == VK_FORMAT_UNDEFINED) &&
+                  formats[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+                gRenderer->surfaceFormat = formats[i];
+                gRenderer->surfaceFormat.format = preferred;
+                found = true;
+                break;
+              }
+            }
+          }
+        }
+        free(formats);
+        if (!found) {
+          vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Surface has no supported RGBA/BGRA sRGB format.");
+          return;
+        }
                 _vk2dRendererGetSurfaceSize();
             } else {
                 vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate %i present modes.", gRenderer->presentModeCount);
@@ -1294,7 +1324,7 @@ void _vk2dRendererCreateSynchronization() {
 		VkQueryPoolCreateInfo queryInfo = {0};
 		queryInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
 		queryInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
-		queryInfo.queryCount = 2 * VK2D_MAX_FRAMES_IN_FLIGHT;
+		queryInfo.queryCount = 6 * VK2D_MAX_FRAMES_IN_FLIGHT;
 		if (vkCreateQueryPool(gRenderer->ld->dev, &queryInfo, VK_NULL_HANDLE, &gRenderer->gpuTimer) != VK_SUCCESS)
 			gRenderer->gpuTimer = VK_NULL_HANDLE; // timing is optional
 	}
@@ -1438,7 +1468,7 @@ void _vk2dRendererRefreshTargets() {
 						gRenderer->ld,
 						gRenderer->targets[i]->img->width,
 						gRenderer->targets[i]->img->height,
-						VK_FORMAT_B8G8R8A8_SRGB,
+						gRenderer->targets[i]->img->format,
 						VK_IMAGE_ASPECT_COLOR_BIT,
 						VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
 						(VkSampleCountFlagBits)gRenderer->config.msaa);
@@ -1568,13 +1598,13 @@ void _vk2dRendererResetSwapchain() {
     if (vk2dStatusFatal())
         return;
 
-	// Hang while minimized
-	SDL_WindowFlags flags;
-	flags = SDL_GetWindowFlags(gRenderer->window);
-	while (flags & SDL_WINDOW_MINIMIZED) {
-		flags = SDL_GetWindowFlags(gRenderer->window);
-		SDL_PumpEvents();
-	}
+  int width = 0, height = 0;
+  if ((SDL_GetWindowFlags(gRenderer->window) & SDL_WINDOW_MINIMIZED) ||
+      !SDL_GetWindowSizeInPixels(gRenderer->window, &width, &height) || width <= 0 || height <= 0) {
+    gRenderer->resetSwapchain = true;
+    return;
+  }
+  if (!_vk2dRendererFlushUploads()) return;
 	VkResult result = vkDeviceWaitIdle(gRenderer->ld->dev);
     if (result == VK_ERROR_OUT_OF_HOST_MEMORY) {
         vk2dRaise(VK2D_STATUS_OUT_OF_RAM,"Out of memory.");
@@ -1587,6 +1617,8 @@ void _vk2dRendererResetSwapchain() {
         return;
     }
 
+  gRenderer->completedSerial = gRenderer->submittedSerial;
+  _vk2dRendererCollectRetired(false);
 	// Free swapchain TODO - cut this down severely
 	_vk2dRendererDestroySynchronization();
 	_vk2dRendererDestroySampler();
@@ -1625,7 +1657,10 @@ void _vk2dRendererResetSwapchain() {
 	_vk2dRendererResetNuklear();
 
 	if (!vk2dStatusFatal())
-        vk2dLogInfo("Recreated swapchain assets...");
+        {
+    gRenderer->resetSwapchain = false;
+    vk2dLogInfo("Recreated swapchain assets...");
+  }
 }
 
 

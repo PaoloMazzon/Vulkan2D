@@ -2,12 +2,14 @@
 /// \author Paolo Mazzon
 #include "VK2D/DescriptorControl.h"
 #include "VK2D/Constants.h"
-#include "VK2D/Validation.h"
 #include "VK2D/Initializers.h"
 #include "VK2D/Opaque.h"
+#include "VK2D/Renderer.h"
+#include "VK2D/Validation.h"
 #include <stdlib.h>
 
-// Places another descriptor pool at the end of a given desc con's list, extending the list if need be
+// Places another descriptor pool at the end of a given desc con's list,
+// extending the list if need be
 static void _vk2dDescConAppendList(VK2DDescCon descCon) {
     if (vk2dStatusFatal())
         return;
@@ -22,7 +24,7 @@ static void _vk2dDescConAppendList(VK2DDescCon descCon) {
 		}
 	}
 
-	VkDescriptorPoolSize sizes[2];
+	VkDescriptorPoolSize sizes[3];
 	uint32_t i = 0;
 	if (descCon->buffer != VK2D_NO_LOCATION) {
 		sizes[i].descriptorCount = VK2D_DEFAULT_DESCRIPTOR_POOL_ALLOCATION;
@@ -37,6 +39,8 @@ static void _vk2dDescConAppendList(VK2DDescCon descCon) {
 	if (descCon->storageBuffer != VK2D_NO_LOCATION) {
 		sizes[i].descriptorCount = VK2D_DEFAULT_DESCRIPTOR_POOL_ALLOCATION;
 		sizes[i].type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		if (descCon->layout == vk2dRendererGetPointer()->dslSpriteBatch)
+			sizes[i].descriptorCount *= 2;
 		i++;
 	}
 	VkDescriptorPoolCreateInfo createInfo = vk2dInitDescriptorPoolCreateInfo(sizes, i, VK2D_DEFAULT_DESCRIPTOR_POOL_ALLOCATION);
@@ -46,26 +50,44 @@ static void _vk2dDescConAppendList(VK2DDescCon descCon) {
 	if (result != VK_SUCCESS) {
         vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to create descriptor pool, Vulkan error %i.", result);
 	}
-	descCon->poolsInUse++;
+	if (result == VK_SUCCESS)
+		descCon->poolsInUse++;
 }
 
-// Gets the first available descriptor set from a descriptor controller (allocating a new pool if need be)
+// Gets the first available descriptor set from a descriptor controller
+// (allocating a new pool if need be)
 VkDescriptorSet _vk2dDescConGetAvailableSet(VK2DDescCon descCon) {
     if (vk2dStatusFatal())
         return VK_NULL_HANDLE;
 
+	if (descCon->nextSet < descCon->setCount)
+		return descCon->sets[descCon->nextSet++];
+	if (descCon->setCount == descCon->setCapacity) {
+		uint32_t capacity =
+		    descCon->setCapacity ? descCon->setCapacity * 2 : 32;
+		VkDescriptorSet *sets =
+		    realloc(descCon->sets, capacity * sizeof(*sets));
+		if (sets == NULL) {
+			vk2dRaise(VK2D_STATUS_OUT_OF_RAM,
+			          "Failed to grow descriptor set cache.");
+			return VK_NULL_HANDLE;
+		}
+		descCon->sets = sets;
+		descCon->setCapacity = capacity;
+	}
 	VkDescriptorSet set = VK_NULL_HANDLE;
-	uint32_t i = 0;
+	uint32_t i = descCon->allocationPool;
 	VkResult res;
 	VkDescriptorSetAllocateInfo allocInfo = vk2dInitDescriptorSetAllocateInfo(VK_NULL_HANDLE, 1, &descCon->layout);
 
     if (descCon->pools == NULL)
         _vk2dDescConAppendList(descCon);
 
-	while (set == VK_NULL_HANDLE) {
+	while (set == VK_NULL_HANDLE && !vk2dStatusFatal()) {
 		allocInfo.descriptorPool = descCon->pools[i];
 		res = vkAllocateDescriptorSets(descCon->dev->dev, &allocInfo, &set);
-		if (res == VK_ERROR_OUT_OF_POOL_MEMORY) {
+		if (res == VK_ERROR_OUT_OF_POOL_MEMORY ||
+		    res == VK_ERROR_FRAGMENTED_POOL) {
 			set = VK_NULL_HANDLE;
 		} else if (res != VK_SUCCESS) {
             vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to create descriptor set, Vulkan error %i.", res);
@@ -74,6 +96,13 @@ VkDescriptorSet _vk2dDescConGetAvailableSet(VK2DDescCon descCon) {
 		i++;
 		if (i == descCon->poolsInUse && set == VK_NULL_HANDLE)
 			_vk2dDescConAppendList(descCon);
+	}
+
+	if (set != VK_NULL_HANDLE) {
+		descCon->allocationPool = i - 1;
+		descCon->sets[descCon->setCount++] = set;
+		descCon->nextSet++;
+		vk2dRendererGetPointer()->stats.descriptorAllocations++;
 	}
 
 	return set;
@@ -111,6 +140,7 @@ void vk2dDescConFree(VK2DDescCon descCon) {
 		uint32_t i;
 		for (i = 0; i < descCon->poolsInUse; i++)
 			vkDestroyDescriptorPool(descCon->dev->dev, descCon->pools[i], VK_NULL_HANDLE);
+		free(descCon->sets);
 		free(descCon->pools);
 		free(descCon);
 	}
@@ -121,6 +151,7 @@ VkDescriptorSet vk2dDescConGetBufferSet(VK2DDescCon descCon, VK2DBuffer buffer) 
         return VK_NULL_HANDLE;
 
 	VkDescriptorSet set = _vk2dDescConGetAvailableSet(descCon);
+  if (set == VK_NULL_HANDLE) return VK_NULL_HANDLE;
 	VkDescriptorBufferInfo bufferInfo = {0};
 	bufferInfo.buffer = buffer->buf;
 	bufferInfo.offset = 0;
@@ -143,6 +174,7 @@ VkDescriptorSet vk2dDescConGetSamplerSet(VK2DDescCon descCon, VK2DTexture tex) {
         return VK_NULL_HANDLE;
 
 	VkDescriptorSet set = _vk2dDescConGetAvailableSet(descCon);
+  if (set == VK_NULL_HANDLE) return VK_NULL_HANDLE;
 	VkDescriptorImageInfo imageInfo = {0};
 	imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 	imageInfo.imageView = tex->img->view;
@@ -157,6 +189,7 @@ VkDescriptorSet vk2dDescConGetSamplerBufferSet(VK2DDescCon descCon, VK2DTexture 
         return VK_NULL_HANDLE;
 
 	VkDescriptorSet set = _vk2dDescConGetAvailableSet(descCon);
+  if (set == VK_NULL_HANDLE) return VK_NULL_HANDLE;
 	VkWriteDescriptorSet write[2];
 	VkDescriptorImageInfo imageInfo = {0};
 	imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -177,8 +210,5 @@ void vk2dDescConReset(VK2DDescCon descCon) {
     if (vk2dStatusFatal())
         return;
 
-	uint32_t i;
-	for (i = 0; i < descCon->poolsInUse; i++) {
-		vkResetDescriptorPool(descCon->dev->dev, descCon->pools[i], 0);
-	}
+	descCon->nextSet = 0;
 }

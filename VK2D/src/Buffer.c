@@ -1,12 +1,13 @@
 /// \file Buffer.c
 /// \author Paolo Mazzon
 #include "VK2D/Buffer.h"
-#include "VK2D/LogicalDevice.h"
-#include "VK2D/Validation.h"
 #include "VK2D/Initializers.h"
-#include <stdlib.h>
-#include "VK2D/Renderer.h"
+#include "VK2D/LogicalDevice.h"
 #include "VK2D/Opaque.h"
+#include "VK2D/Renderer.h"
+#include "VK2D/RendererResources.h"
+#include "VK2D/Validation.h"
+#include <stdlib.h>
 
 VK2DBuffer vk2dBufferCreate(VK2DLogicalDevice dev, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags mem) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
@@ -129,7 +130,8 @@ void vk2dBufferCopy(VK2DBuffer src, VK2DBuffer dst, bool mainThread) {
     }
 }
 
-void vk2dBufferFree(VK2DBuffer buf) {
+static void destroyBuffer(void *resource) {
+	VK2DBuffer buf = resource;
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
     if (gRenderer == NULL)
         return;
@@ -138,3 +140,5 @@ void vk2dBufferFree(VK2DBuffer buf) {
 		free(buf);
 	}
 }
+
+void vk2dBufferFree(VK2DBuffer buf) { _vk2dRendererRetire(buf, destroyBuffer); }

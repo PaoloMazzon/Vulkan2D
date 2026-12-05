@@ -2,12 +2,13 @@
 /// \author Paolo Mazzon
 #include "VK2D/LogicalDevice.h"
 #include "VK2D/Initializers.h"
-#include "VK2D/Validation.h"
-#include "VK2D/PhysicalDevice.h"
-#include "VK2D/Opaque.h"
-#include "VK2D/Util.h"
-#include "VK2D/Renderer.h"
 #include "VK2D/Logger.h"
+#include "VK2D/Opaque.h"
+#include "VK2D/PhysicalDevice.h"
+#include "VK2D/Renderer.h"
+#include "VK2D/RendererResources.h"
+#include "VK2D/Util.h"
+#include "VK2D/Validation.h"
 #include <stdlib.h>
 
 VK2DLogicalDevice gDeviceFromMainThread;
@@ -77,7 +78,9 @@ VK2DLogicalDevice vk2dLogicalDeviceCreate(VK2DPhysicalDevice dev, bool enableAll
         };
         for (int i = 0; i < (int)(sizeof(required) / sizeof(required[0])); i++) {
             if (!required[i].have) {
-                vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Device does not support required descriptor indexing feature %s.", required[i].name);
+                vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Device does not support required descriptor "
+				          "indexing feature %s.", required[i].name);
                 free(ldev);
                 return NULL;
             }
@@ -216,6 +219,8 @@ VkCommandBuffer vk2dLogicalDeviceGetSingleUseBuffer(VK2DLogicalDevice dev) {
 }
 
 void vk2dLogicalDeviceSubmitSingleBuffer(VK2DLogicalDevice dev, VkCommandBuffer buffer) {
+	if (!_vk2dRendererFlushUploads())
+		return;
 	VkSubmitInfo submitInfo = vk2dInitSubmitInfo(&buffer, 1, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE);
 	vkEndCommandBuffer(buffer);
 	VkResult result = vkQueueSubmit(dev->queue, 1, &submitInfo, VK_NULL_HANDLE);

@@ -1,12 +1,13 @@
 /// \file Pipeline.c
 /// \author Paolo Mazzon
 #include "VK2D/Pipeline.h"
-#include "VK2D/Initializers.h"
-#include "VK2D/Validation.h"
 #include "VK2D/BlendModes.h"
-#include <stdlib.h>
-#include "VK2D/Renderer.h"
+#include "VK2D/Initializers.h"
 #include "VK2D/Opaque.h"
+#include "VK2D/Renderer.h"
+#include "VK2D/RendererResources.h"
+#include "VK2D/Validation.h"
+#include <stdlib.h>
 
 static int32_t gID = 0x10;
 
@@ -133,7 +134,7 @@ VK2DPipeline vk2dPipelineCreate(VK2DLogicalDevice dev, VkRenderPass renderPass, 
 					&pipelineDynamicStateCreateInfo,
 					pipe->layout,
 					renderPass);
-			result = vkCreateGraphicsPipelines(dev->dev, VK_NULL_HANDLE, 1, &graphicsPipelineCreateInfo, VK_NULL_HANDLE, &pipe->pipes[i]);
+			result = vkCreateGraphicsPipelines(dev->dev, gRenderer->pipelineCache, 1, &graphicsPipelineCreateInfo, VK_NULL_HANDLE, &pipe->pipes[i]);
 			if (result != VK_SUCCESS) {
 			    vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to create pipeline, Vulkan error %i.", result);
 			    break;
@@ -194,7 +195,7 @@ VK2DPipeline vk2dPipelineCreateCompute(VK2DLogicalDevice dev, uint32_t pushBuffe
                     .stage = shaderStageCreateInfo,
             };
 
-            res = vkCreateComputePipelines(dev->dev, VK_NULL_HANDLE, 1, &pipelineCreateInfo, VK_NULL_HANDLE, &pipe->pipes[0]);
+            res = vkCreateComputePipelines(dev->dev, vk2dRendererGetPointer()->pipelineCache, 1, &pipelineCreateInfo, VK_NULL_HANDLE, &pipe->pipes[0]);
 
             if (res != VK_SUCCESS) {
                 free(pipe);
@@ -207,7 +208,9 @@ VK2DPipeline vk2dPipelineCreateCompute(VK2DLogicalDevice dev, uint32_t pushBuffe
             free(pipe);
             pipe = NULL;
             if (res != VK_SUCCESS)
-                vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to create compute pipeline layout, Vulkan error %i.", res);
+                vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Failed to create compute pipeline layout, Vulkan "
+				          "error %i.", res);
             if (shaderRes != VK_SUCCESS)
                 vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to create compute shader module, Vulkan error %i.", res);
         }
@@ -235,7 +238,8 @@ int32_t vk2dPipelineGetID(VK2DPipeline pipe, VK2DBlendMode blendMode) {
     return pipe->id + blendMode;
 }
 
-void vk2dPipelineFree(VK2DPipeline pipe) {
+static void destroyPipeline(void *resource) {
+	VK2DPipeline pipe = resource;
 	if (pipe != NULL) {
 		vkDestroyPipelineLayout(pipe->dev->dev, pipe->layout, VK_NULL_HANDLE);
 		uint32_t i;
@@ -244,4 +248,8 @@ void vk2dPipelineFree(VK2DPipeline pipe) {
 			    vkDestroyPipeline(pipe->dev->dev, pipe->pipes[i], VK_NULL_HANDLE);
 		free(pipe);
 	}
+}
+
+void vk2dPipelineFree(VK2DPipeline pipe) {
+	_vk2dRendererRetire(pipe, destroyPipeline);
 }

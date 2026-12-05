@@ -46,14 +46,14 @@ VK2DImage vk2dImageFromPixels(VK2DLogicalDevice dev, const void *pixels, int w, 
 /// \param y Top edge of the rectangle in pixels
 /// \param w Width of the rectangle in pixels
 /// \param h Height of the rectangle in pixels
-/// \return Returns true if the pixels were uploaded, false if an argument was invalid or a resource could not be
+/// \return Returns true if the pixels were queued, false if an argument was invalid or a resource could not be
 /// created (the reason is raised as a status)
-/// \warning Not thread-safe: call it from the thread that owns the renderer. It submits its own command buffer and
-/// waits for the device queue to go idle, so it suits occasional uploads such as video frames, not per-draw use.
+/// \warning Main thread only. Uploads share reusable staging batches submitted before rendering.
+/// vk2dRendererWait and texture readback flush pending uploads and wait for completion.
 /// \warning The new pixels apply to every draw of the frame being recorded, including draws recorded before the call.
 bool vk2dImageUpdate(VK2DImage img, const void *pixels, int x, int y, int w, int h);
 
-/// \brief Frees an image from memory
+/// \brief Releases an image after the last recorded frame has finished on the GPU
 /// \param img Image to free
 void vk2dImageFree(VK2DImage img);
 

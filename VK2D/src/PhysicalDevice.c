@@ -48,7 +48,11 @@ static bool _vk2dPhysicalDeviceSupportsQueueFamilies(VkInstance instance, VkPhys
         vkGetPhysicalDeviceQueueFamilyProperties(dev, &queueFamilyCount, queueList);
         for (i = 0; i < queueFamilyCount && !gfx; i++) {
             if (queueList[i].queueCount > 0) {
-                if (queueList[i].queueFlags & VK_QUEUE_GRAPHICS_BIT && queueList[i].queueFlags & VK_QUEUE_COMPUTE_BIT) {
+                VkBool32 present = VK_FALSE;
+                if (vkGetPhysicalDeviceSurfaceSupportKHR(dev, i, gRenderer->surface, &present) != VK_SUCCESS)
+                  continue;
+                if (present && (queueList[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) &&
+                    (queueList[i].queueFlags & VK_QUEUE_COMPUTE_BIT)) {
                     out->QueueFamily.graphicsFamily = i;
                     gRenderer->limits.supportsMultiThreadLoading = queueList[i].queueCount >= 2;
                     gfx = true;
@@ -67,8 +71,29 @@ static bool _vk2dPhysicalDeviceSupportsQueueFamilies(VkInstance instance, VkPhys
 
 // Checks if a device is supported, loading all the queue families if so
 static bool _vk2dPhysicalDeviceSupported(VkInstance instance, VkPhysicalDevice dev, VkPhysicalDeviceProperties *props, VK2DPhysicalDevice out) {
-	bool supportsQueueFamily = _vk2dPhysicalDeviceSupportsQueueFamilies(instance, dev, out);
-	return supportsQueueFamily;
+  if (props->apiVersion < VK_API_VERSION_1_2) return false;
+  uint32_t count = 0;
+  if (vkEnumerateDeviceExtensionProperties(dev, NULL, &count, NULL) != VK_SUCCESS) return false;
+  VkExtensionProperties *extensions = malloc(count * sizeof(*extensions));
+  if (extensions == NULL) return false;
+  bool swapchain = false;
+  if (vkEnumerateDeviceExtensionProperties(dev, NULL, &count, extensions) == VK_SUCCESS)
+    for (uint32_t i = 0; i < count; i++)
+      if (strcmp(extensions[i].extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0)
+        swapchain = true;
+  free(extensions);
+  if (!swapchain) return false;
+  VkPhysicalDeviceDescriptorIndexingFeatures indexing = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES};
+  VkPhysicalDeviceFeatures2 features = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+      .pNext = &indexing};
+  vkGetPhysicalDeviceFeatures2(dev, &features);
+  if (!indexing.shaderSampledImageArrayNonUniformIndexing || !indexing.runtimeDescriptorArray ||
+      !indexing.descriptorBindingVariableDescriptorCount || !indexing.descriptorBindingPartiallyBound ||
+      !indexing.descriptorBindingUpdateUnusedWhilePending ||
+      !indexing.descriptorBindingSampledImageUpdateAfterBind ||
+      !indexing.descriptorBindingUniformBufferUpdateAfterBind) return false;
+  return _vk2dPhysicalDeviceSupportsQueueFamilies(instance, dev, out);
 }
 
 VkPhysicalDeviceProperties *vk2dPhysicalDeviceGetList(VkInstance instance, uint32_t *size) {
@@ -91,7 +116,7 @@ VkPhysicalDeviceProperties *vk2dPhysicalDeviceGetList(VkInstance instance, uint3
 }
 
 static VkPhysicalDevice _vk2dPhysicalDeviceGetBestDevice(VkInstance instance, VK2DPhysicalDevice out, int32_t preferredDevice, bool *foundPrimary) {
-	uint32_t devCount;
+	uint32_t devCount = 0;
 	VkPhysicalDevice choice = VK_NULL_HANDLE;
 	VkPhysicalDeviceProperties choiceProps;
 	*foundPrimary = false;
@@ -110,13 +135,14 @@ static VkPhysicalDevice _vk2dPhysicalDeviceGetBestDevice(VkInstance instance, VK
 
 	// Use preferred device after checking its valid
 	if (preferredDevice != VK2D_DEVICE_BEST_FIT) {
-		if (preferredDevice < devCount && devCount >= 0) {
+		if (devs != NULL && preferredDevice >= 0 && (uint32_t)preferredDevice < devCount) {
 			choice = devs[preferredDevice];
 			vkGetPhysicalDeviceProperties(choice, &choiceProps);
+      if (!_vk2dPhysicalDeviceSupported(instance, choice, &choiceProps, out))
+        choice = VK_NULL_HANDLE;
 		} else {
 			vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Device \"%i\" out of range.", preferredDevice);
-			free(out);
-			out = NULL;
+
 		}
 	}
 
@@ -146,8 +172,8 @@ VK2DPhysicalDevice vk2dPhysicalDeviceFind(VkInstance instance, int32_t preferred
 			vkGetPhysicalDeviceFeatures(choice, &out->feats);
 			vkGetPhysicalDeviceMemoryProperties(choice, &out->mem);
 		} else {
-			free(out);
-			out = NULL;
+      free(out);
+      out = NULL;
 			vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to find compatible device.");
 		}
 	} else {

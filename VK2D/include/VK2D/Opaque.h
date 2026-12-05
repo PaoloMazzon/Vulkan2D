@@ -68,6 +68,7 @@ typedef struct _VK2DDescriptorBufferInternal {
 	VK2DBuffer stageBuffer;  ///< Host-local (on ram) buffer that data will be copied into
 	void *hostData;          ///< For when stageBuffer is mapped
 	VkDeviceSize size;       ///< Amount of data currently in this buffer
+  bool deviceOnly; ///< Compute output without staging memory
 } _VK2DDescriptorBufferInternal;
 
 /// \brief Automates memory management for uniform buffers and the lot
@@ -106,6 +107,11 @@ struct VK2DDescCon_t {
 	// valid pools (in an effort to avoid constantly reallocating memory)
 	uint32_t poolsInUse;   ///< Number of actively in use pools in pools
 	uint32_t poolListSize; ///< Total length of pools array
+  uint32_t allocationPool;
+  VkDescriptorSet *sets;
+  uint32_t setCount;
+  uint32_t setCapacity;
+  uint32_t nextSet;
 };
 
 /// \brief A handy abstraction that groups up pipeline state and makes multiple shaders easier
@@ -150,6 +156,8 @@ struct VK2DShader_t {
 /// \brief Simple wrapper that groups image things together
 struct VK2DImage_t {
 	VkImage img;           ///< Internal image
+  VkFormat format;
+  VkImageUsageFlags usage;
 	VkImageView view;      ///< Image view bound to the image
 	VmaAllocation mem;     ///< Memory the image is stored on
 	VK2DLogicalDevice dev; ///< Device this image belongs to
@@ -217,6 +225,17 @@ struct VK2DGui_t {
 
 /// \brief Core rendering data, don't modify values unless you know what you're doing
 struct VK2DRenderer_t {
+  struct VK2DRetiredResource *retiredResources;
+  struct VK2DUpload *uploads;
+  uint64_t submittedSerial;
+  uint64_t completedSerial;
+  uint64_t frameSerial[VK2D_MAX_FRAMES_IN_FLIGHT];
+  bool destroyingResources;
+  bool shuttingDown;
+  VkPipelineCache pipelineCache;
+  char *pipelineCachePath;
+  VK2DRendererStats stats;
+
 	// Devices/core functionality (these have short names because they're constantly referenced)
 	VK2DPhysicalDevice pd;       ///< Physical device (gpu)
 	VK2DLogicalDevice ld;        ///< Logical device
