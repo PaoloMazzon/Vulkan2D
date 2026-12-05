@@ -103,7 +103,11 @@ VK2DLogicalDevice vk2dLogicalDeviceCreate(VK2DPhysicalDevice dev, bool enableAll
         uint32_t maxTextures = indexingProps.maxDescriptorSetUpdateAfterBindSampledImages;
         if (indexingProps.maxPerStageDescriptorUpdateAfterBindSampledImages < maxTextures)
             maxTextures = indexingProps.maxPerStageDescriptorUpdateAfterBindSampledImages;
-        if (gRenderer->options.maxTextures > maxTextures) {
+        if (maxTextures == 0) // a driver that leaves the indexing limits unreported: use the core limit instead
+            maxTextures = props2.properties.limits.maxPerStageDescriptorSampledImages;
+        if (maxTextures == 0)
+            vk2dLogWarn("Device reports no sampled image limit, keeping the requested %u textures.", gRenderer->options.maxTextures);
+        else if (gRenderer->options.maxTextures > maxTextures) {
             vk2dLogInfo("Clamping max textures from %u to device limit %u.", gRenderer->options.maxTextures, maxTextures);
             gRenderer->options.maxTextures = maxTextures;
         }

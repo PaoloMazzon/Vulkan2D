@@ -170,8 +170,9 @@ VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config, const
         // Find number of total number of extensions
         sdlExtensions = (void*)SDL_Vulkan_GetInstanceExtensions(&sdlExtensionsCount);
 
-		// Copy user options
+		// Copy user options; debug output needs the validation layer, so it is only on when that was enabled
 		gRenderer->options = userOptions;
+		gRenderer->options.enableDebug = layerCount > 0;
 
 		// Load extensions
 		if (!sdlExtensions) {
@@ -224,6 +225,7 @@ VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config, const
             instanceCreateInfo.enabledLayerCount = 0;
             instanceCreateInfo.ppEnabledExtensionNames = extensions + 1;
             instanceCreateInfo.enabledExtensionCount = extensionCount - 1;
+            gRenderer->options.enableDebug = false;
             result = vkCreateInstance(&instanceCreateInfo, VK_NULL_HANDLE, &gRenderer->vk);
         }
 

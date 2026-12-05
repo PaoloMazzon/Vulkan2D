@@ -41,6 +41,14 @@ int main(void) {
   VK2DRendererConfig config = {VK2D_MSAA_1X, VK2D_SCREEN_MODE_VSYNC, VK2D_FILTER_TYPE_NEAREST};
   assert(vk2dRendererInit(window, config, &options) == VK2D_SUCCESS);
   VK2DRenderer renderer = vk2dRendererGetPointer();
+  if (strstr(vk2dRendererGetDeviceProperties()->deviceName, "Mock") != NULL) {
+    // the mock ICD runs no GPU work, so uploads never reach a readback: init is all it can prove
+    printf("Mock Vulkan device: renderer initialised, GPU checks skipped.\n");
+    vk2dRendererQuit();
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 77;
+  }
   VK2DImage image, spareImage, otherImage, overflowImage;
   VK2DTexture texture = makeTexture(&image);
   VK2DTexture other = makeTexture(&otherImage);

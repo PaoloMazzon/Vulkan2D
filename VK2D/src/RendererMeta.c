@@ -264,7 +264,7 @@ void _vk2dRendererFlushUBOBuffers() {
 
 void _vk2dRendererCreateDebug() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	if (gRenderer->options.enableDebug && gRenderer != NULL) {
+	if (gRenderer != NULL && gRenderer->options.enableDebug) {
 		fvkCreateDebugReportCallbackEXT = (PFN_vkCreateDebugReportCallbackEXT) vkGetInstanceProcAddr(gRenderer->vk,
 																									 "vkCreateDebugReportCallbackEXT");
 		fvkDestroyDebugReportCallbackEXT = (PFN_vkDestroyDebugReportCallbackEXT) vkGetInstanceProcAddr(gRenderer->vk,
@@ -275,7 +275,8 @@ void _vk2dRendererCreateDebug() {
 					_vk2dDebugCallback);
 			fvkCreateDebugReportCallbackEXT(gRenderer->vk, &callbackCreateInfoEXT, VK_NULL_HANDLE, &gRenderer->dr);
 		} else {
-			vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to initialize debug layers.");
+			vk2dLogWarn("Debug report callbacks are unavailable, continuing without debug output.");
+			gRenderer->options.enableDebug = false;
 		}
 	}
 }
@@ -363,8 +364,11 @@ void _vk2dRendererCreateWindowSurface() {
         bool found = false;
         if (vkGetPhysicalDeviceSurfaceFormatsKHR(gRenderer->pd->dev, gRenderer->surface,
             &count, formats) == VK_SUCCESS) {
-          for (int pass = 0; pass < 2 && !found; pass++) {
-            VkFormat preferred = pass == 0 ? VK_FORMAT_B8G8R8A8_SRGB : VK_FORMAT_R8G8B8A8_SRGB;
+          // sRGB first; a UNORM swapchain still runs, only its colours come out darker
+          const VkFormat order[] = {VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_B8G8R8A8_UNORM,
+                                    VK_FORMAT_R8G8B8A8_UNORM};
+          for (int pass = 0; pass < 4 && !found; pass++) {
+            VkFormat preferred = order[pass];
             for (uint32_t i = 0; i < count; i++) {
               if ((formats[i].format == preferred || formats[i].format == VK_FORMAT_UNDEFINED) &&
                   formats[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
@@ -376,11 +380,17 @@ void _vk2dRendererCreateWindowSurface() {
             }
           }
         }
+        if (!found)
+          for (uint32_t i = 0; i < count; i++)
+            vk2dLogInfo("Surface offers format %i, colour space %i.", formats[i].format, formats[i].colorSpace);
         free(formats);
         if (!found) {
-          vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Surface has no supported RGBA/BGRA sRGB format.");
+          vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Surface has no supported RGBA/BGRA format.");
           return;
         }
+        if (gRenderer->surfaceFormat.format == VK_FORMAT_B8G8R8A8_UNORM ||
+            gRenderer->surfaceFormat.format == VK_FORMAT_R8G8B8A8_UNORM)
+          vk2dLogWarn("Surface has no sRGB format, presenting UNORM (colours will look darker).");
                 _vk2dRendererGetSurfaceSize();
             } else {
                 vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate %i present modes.", gRenderer->presentModeCount);
