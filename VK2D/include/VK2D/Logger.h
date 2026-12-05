@@ -3,6 +3,8 @@
 /// \brief Logging callbacks
 
 #pragma once
+#include <stdarg.h>
+#include <stdio.h>
 
 #include "VK2D/Structs.h"
 

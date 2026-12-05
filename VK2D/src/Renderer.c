@@ -1,34 +1,36 @@
 /// \file Renderer.c
 /// \author Paolo Mazzon
-#include <vulkan/vulkan.h>
 #include <SDL3/SDL_vulkan.h>
-#include <time.h>
-#include <stdio.h>
 #include <math.h>
+#include <stdio.h>
+#include <time.h>
+#include <vulkan/vulkan.h>
 
-#include "VK2D/RendererMeta.h"
-#include "VK2D/Renderer.h"
-#include "VK2D/Validation.h"
-#include "VK2D/Initializers.h"
 #include "VK2D/Constants.h"
-#include "VK2D/PhysicalDevice.h"
-#include "VK2D/LogicalDevice.h"
-#include "VK2D/Texture.h"
-#include "VK2D/Shader.h"
-#include "VK2D/Image.h"
-#include "VK2D/Model.h"
 #include "VK2D/DescriptorBuffer.h"
 #include "VK2D/DescriptorControl.h"
-#include "VK2D/Opaque.h"
-#include "VK2D/Pipeline.h"
+#include "VK2D/Image.h"
+#include "VK2D/Initializers.h"
 #include "VK2D/Logger.h"
-#include "VK2D/nuklear_defs.h"
+#include "VK2D/LogicalDevice.h"
+#include "VK2D/Model.h"
+#include "VK2D/Opaque.h"
+#include "VK2D/PhysicalDevice.h"
+#include "VK2D/Pipeline.h"
+#include "VK2D/Renderer.h"
+#include "VK2D/RendererMeta.h"
+#include "VK2D/RendererResources.h"
+#include "VK2D/Shader.h"
 #include "VK2D/ShaderCompiler.h"
+#include "VK2D/Texture.h"
+#include "VK2D/Validation.h"
+#include "VK2D/nuklear_defs.h"
 
-/******************************* Forward declarations *******************************/
+/******************************* Forward declarations
+ * *******************************/
 
 bool _vk2dFileExists(const char *filename);
-unsigned char* _vk2dLoadFile(const char *filename, uint32_t *size);
+unsigned char *_vk2dLoadFile(const char *filename, uint32_t *size);
 
 /******************************* Globals *******************************/
 
@@ -38,21 +40,22 @@ SDL_AtomicInt gRNG;
 static const char *gHostMachineBuffer[4096];
 static int gHostMachineBufferSize = 4096;
 
-static VK2DStartupOptions DEFAULT_STARTUP_OPTIONS = {
-    .enableDebug = false,
-    .stdoutLogging = true,
-    .quitOnError = true,
-    .errorFile = "vk2derror.txt",
-    .vramPageSize = 256 * 1000,
-    .maxTextures = 10000
-};
+static VK2DStartupOptions DEFAULT_STARTUP_OPTIONS = {.enableDebug = false,
+                                                     .stdoutLogging = true,
+                                                     .quitOnError = true,
+                                                     .errorFile =
+                                                         "vk2derror.txt",
+                                                     .vramPageSize = 256 * 1000,
+                                                     .maxTextures = 10000};
 
-/******************************* User-visible functions (except for being/end kinda) *******************************/
+/******************************* User-visible functions (except for being/end
+ * kinda) *******************************/
 
 void vk2dRendererStartFrame(const vec4 clearColour);
 VK2DResult vk2dRendererEndFrame();
 
-VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config, const VK2DStartupOptions *options) {
+VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config,
+                            const VK2DStartupOptions *options) {
 	if (gRenderer != NULL) {
 		vk2dRaise(VK2D_STATUS_BAD_ASSET, "Renderer is already initialized.");
 		return VK2D_ERROR;
@@ -60,220 +63,277 @@ VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config, const
 	gRenderer = calloc(1, sizeof(struct VK2DRenderer_t));
 	VK2DResult errorCode = VK2D_SUCCESS;
 	uint32_t i, sdlExtensionsCount;
-	const char** sdlExtensions;
+	const char **sdlExtensions;
 
-    // Find the startup options
-    VK2DStartupOptions userOptions;
-    if (options == NULL) {
-        userOptions = DEFAULT_STARTUP_OPTIONS;
-    } else {
-        userOptions = *options;
-        if (userOptions.vramPageSize == 0)
-            userOptions.vramPageSize = DEFAULT_STARTUP_OPTIONS.vramPageSize;
-        if (userOptions.maxTextures == 0)
-            userOptions.maxTextures = DEFAULT_STARTUP_OPTIONS.maxTextures;
-        if (userOptions.errorFile == NULL)
-            userOptions.errorFile = DEFAULT_STARTUP_OPTIONS.errorFile;
-    }
+	// Find the startup options
+	VK2DStartupOptions userOptions;
+	if (options == NULL) {
+		userOptions = DEFAULT_STARTUP_OPTIONS;
+	} else {
+		userOptions = *options;
+		if (userOptions.vramPageSize == 0)
+			userOptions.vramPageSize = DEFAULT_STARTUP_OPTIONS.vramPageSize;
+		if (userOptions.maxTextures == 0)
+			userOptions.maxTextures = DEFAULT_STARTUP_OPTIONS.maxTextures;
+		if (userOptions.errorFile == NULL)
+			userOptions.errorFile = DEFAULT_STARTUP_OPTIONS.errorFile;
+	}
 
 	// Validation initialization needs to happen right away
 	vk2dValidationBegin(userOptions.errorFile, userOptions.quitOnError);
 	if (gRenderer == NULL) {
-		vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate renderer struct.");
+		vk2dRaise(VK2D_STATUS_OUT_OF_RAM,
+		          "Failed to allocate renderer struct.");
 		vk2dValidationEnd();
 		return VK2D_ERROR;
 	}
 
-    if (vk2dRendererGetPointer() != NULL) {
-        // Print all available layers
-        VkLayerProperties *systemLayers;
-        uint32_t systemLayerCount;
-        VkResult result = vkEnumerateInstanceLayerProperties(&systemLayerCount, VK_NULL_HANDLE);
+	if (vk2dRendererGetPointer() != NULL) {
+		// Print all available layers
+		VkLayerProperties *systemLayers;
+		uint32_t systemLayerCount;
+		VkResult result = vkEnumerateInstanceLayerProperties(&systemLayerCount,
+		                                                     VK_NULL_HANDLE);
 
-        if (result != VK_SUCCESS) {
-            vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to get layers, Vulkan error %i.", result);
-			vk2dRendererQuit();
-            return VK2D_ERROR;
-        }
-
-        systemLayers = malloc(sizeof(VkLayerProperties) * systemLayerCount);
-		if (systemLayerCount != 0 && systemLayers == NULL) {
-			vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate Vulkan layer list.");
+		if (result != VK_SUCCESS) {
+			vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+			          "Failed to get layers, Vulkan error %i.", result);
 			vk2dRendererQuit();
 			return VK2D_ERROR;
 		}
-        result = vkEnumerateInstanceLayerProperties(&systemLayerCount, systemLayers);
 
-        if (result != VK_SUCCESS) {
-			free(systemLayers);
-            vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to get layers, Vulkan error %i.", result);
+		systemLayers = malloc(sizeof(VkLayerProperties) * systemLayerCount);
+		if (systemLayerCount != 0 && systemLayers == NULL) {
+			vk2dRaise(VK2D_STATUS_OUT_OF_RAM,
+			          "Failed to allocate Vulkan layer list.");
 			vk2dRendererQuit();
-            return VK2D_ERROR;
-        }
+			return VK2D_ERROR;
+		}
+		result =
+		    vkEnumerateInstanceLayerProperties(&systemLayerCount, systemLayers);
 
-        // Find if specific extensions are available
-        uint32_t instanceExtensionCount = 0;
-        VkExtensionProperties *instanceExtensions = VK_NULL_HANDLE;
-		result = vkEnumerateInstanceExtensionProperties(VK_NULL_HANDLE, &instanceExtensionCount, VK_NULL_HANDLE);
 		if (result != VK_SUCCESS) {
 			free(systemLayers);
-			vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to get instance extensions, Vulkan error %i.", result);
+			vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+			          "Failed to get layers, Vulkan error %i.", result);
 			vk2dRendererQuit();
 			return VK2D_ERROR;
 		}
-        instanceExtensions = malloc(instanceExtensionCount * sizeof(VkExtensionProperties));
+
+		// Find if specific extensions are available
+		uint32_t instanceExtensionCount = 0;
+		VkExtensionProperties *instanceExtensions = VK_NULL_HANDLE;
+		result = vkEnumerateInstanceExtensionProperties(
+		    VK_NULL_HANDLE, &instanceExtensionCount, VK_NULL_HANDLE);
+		if (result != VK_SUCCESS) {
+			free(systemLayers);
+			vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+			          "Failed to get instance extensions, Vulkan error %i.",
+			          result);
+			vk2dRendererQuit();
+			return VK2D_ERROR;
+		}
+		instanceExtensions =
+		    malloc(instanceExtensionCount * sizeof(VkExtensionProperties));
 		if (instanceExtensionCount != 0 && instanceExtensions == NULL) {
 			free(systemLayers);
-			vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate Vulkan extension list.");
+			vk2dRaise(VK2D_STATUS_OUT_OF_RAM,
+			          "Failed to allocate Vulkan extension list.");
 			vk2dRendererQuit();
 			return VK2D_ERROR;
 		}
-		result = vkEnumerateInstanceExtensionProperties(VK_NULL_HANDLE, &instanceExtensionCount, instanceExtensions);
+		result = vkEnumerateInstanceExtensionProperties(
+		    VK_NULL_HANDLE, &instanceExtensionCount, instanceExtensions);
 		if (result != VK_SUCCESS) {
 			free(instanceExtensions);
 			free(systemLayers);
-			vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to enumerate instance extensions, Vulkan error %i.", result);
+			vk2dRaise(
+			    VK2D_STATUS_VULKAN_ERROR,
+			    "Failed to enumerate instance extensions, Vulkan error %i.",
+			    result);
 			vk2dRendererQuit();
 			return VK2D_ERROR;
 		}
-        bool portability = false;
-        for (i = 0; i < instanceExtensionCount; i++) {
-            if (strcmp(instanceExtensions[i].extensionName, VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME) == 0)
-                gRenderer->limits.supportsVRAMUsage = true;
+		bool portability = false;
+		for (i = 0; i < instanceExtensionCount; i++) {
+			if (strcmp(
+			        instanceExtensions[i].extensionName,
+			        VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME) ==
+			    0)
+				gRenderer->limits.supportsVRAMUsage = true;
 #ifdef __APPLE__
-            portability |= strcmp(instanceExtensions[i].extensionName, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) == 0;
+			portability |=
+			    strcmp(instanceExtensions[i].extensionName,
+				       VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) == 0;
 #endif
-        }
-        free(instanceExtensions);
+		}
+		free(instanceExtensions);
 
-        // Create extension/layer lists
-        const char *extensions[10] = {0};
-        const char *layers[10] = {0};
-        int extensionCount = 0;
-        int layerCount = 0;
+		// Create extension/layer lists
+		const char *extensions[10] = {0};
+		const char *layers[10] = {0};
+		int extensionCount = 0;
+		int layerCount = 0;
 
-        if (userOptions.enableDebug) {
-            bool validation = false;
-            for (i = 0; i < systemLayerCount; i++)
-                validation |= strcmp(systemLayers[i].layerName, "VK_LAYER_KHRONOS_validation") == 0;
-            if (validation) {
-                extensions[extensionCount++] = VK_EXT_DEBUG_REPORT_EXTENSION_NAME;
-                layers[layerCount++] = "VK_LAYER_KHRONOS_validation";
-            } else
-                vk2dLogWarn("Debug requested but VK_LAYER_KHRONOS_validation is not installed, continuing without validation.");
-        }
-        if (gRenderer->limits.supportsVRAMUsage) {
-            extensions[extensionCount++] = VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME;
-        }
+		if (userOptions.enableDebug) {
+			bool validation = false;
+			for (i = 0; i < systemLayerCount; i++)
+				validation |= strcmp(systemLayers[i].layerName,
+				                     "VK_LAYER_KHRONOS_validation") == 0;
+			if (validation) {
+				extensions[extensionCount++] =
+				    VK_EXT_DEBUG_REPORT_EXTENSION_NAME;
+				layers[layerCount++] = "VK_LAYER_KHRONOS_validation";
+			} else
+				vk2dLogWarn("Debug requested but VK_LAYER_KHRONOS_validation "
+				            "is not installed, continuing without validation.");
+		}
+		if (gRenderer->limits.supportsVRAMUsage) {
+			extensions[extensionCount++] =
+			    VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME;
+		}
 
-        // Find number of total number of extensions
-        sdlExtensions = (void*)SDL_Vulkan_GetInstanceExtensions(&sdlExtensionsCount);
+		// Find number of total number of extensions
+		sdlExtensions =
+		    (void *)SDL_Vulkan_GetInstanceExtensions(&sdlExtensionsCount);
 
-		// Copy user options
+		// Copy user options; debug output needs the validation layer, so it is
+		// only on when that was enabled
 		gRenderer->options = userOptions;
+		gRenderer->options.enableDebug = layerCount > 0;
 
 		// Load extensions
 		if (!sdlExtensions) {
-            vk2dRaise(VK2D_STATUS_SDL_ERROR | VK2D_STATUS_VULKAN_ERROR, "Failed to get extensions, SDL error %s.", SDL_GetError());
+			vk2dRaise(VK2D_STATUS_SDL_ERROR | VK2D_STATUS_VULKAN_ERROR,
+			          "Failed to get extensions, SDL error %s.",
+			          SDL_GetError());
 			free(systemLayers);
-			vk2dRendererQuit();
-            return VK2D_ERROR;
-        }
-
-        // Append SDL extensions to extension list
-		if (extensionCount + sdlExtensionsCount + (portability ? 1 : 0) > 10) {
-			free(systemLayers);
-			vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Too many Vulkan instance extensions were requested.");
 			vk2dRendererQuit();
 			return VK2D_ERROR;
 		}
-        for (i = 0; i < sdlExtensionsCount; i++)
-            if (strcmp(sdlExtensions[i], VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) != 0)
-                extensions[extensionCount++] = sdlExtensions[i];
-        if (portability)
-            extensions[extensionCount++] = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
+
+		// Append SDL extensions to extension list
+		if (extensionCount + sdlExtensionsCount + (portability ? 1 : 0) > 10) {
+			free(systemLayers);
+			vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+			          "Too many Vulkan instance extensions were requested.");
+			vk2dRendererQuit();
+			return VK2D_ERROR;
+		}
+		for (i = 0; i < sdlExtensionsCount; i++)
+			if (strcmp(sdlExtensions[i],
+			           VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) != 0)
+				extensions[extensionCount++] = sdlExtensions[i];
+		if (portability)
+			extensions[extensionCount++] =
+			    VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
 
 		// Log all used extensions
-        vk2dLogInfo("Vulkan Enabled Instance Extensions: ");
+		vk2dLogInfo("Vulkan Enabled Instance Extensions: ");
 		for (i = 0; i < extensionCount; i++)
-            vk2dLogInfo(" - %s", extensions[i]);
-        vk2dLogInfo(""); // Newline
+			vk2dLogInfo(" - %s", extensions[i]);
+		vk2dLogInfo(""); // Newline
 
-        // List all used layers
-        vk2dLogInfo("Vulkan Enabled Instance Layers: ");
-        for (i = 0; i < layerCount; i++)
-            vk2dLogInfo("  - %s", layers[i]);
-        vk2dLogInfo("");
-        free(systemLayers);
+		// List all used layers
+		vk2dLogInfo("Vulkan Enabled Instance Layers: ");
+		for (i = 0; i < layerCount; i++)
+			vk2dLogInfo("  - %s", layers[i]);
+		vk2dLogInfo("");
+		free(systemLayers);
 
 		// Create instance, physical, and logical device
 		VkInstanceCreateInfo instanceCreateInfo;
-        instanceCreateInfo = vk2dInitInstanceCreateInfo(
-                (void *) &VK2D_DEFAULT_CONFIG,
-                layers,
-                layerCount,
-                extensions,
-                extensionCount
-        );
-        if (portability)
-            instanceCreateInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
-		result = vkCreateInstance(&instanceCreateInfo, VK_NULL_HANDLE, &gRenderer->vk);
-        if (result == VK_ERROR_LAYER_NOT_PRESENT && layerCount > 0) {
-            vk2dLogWarn("VK_LAYER_KHRONOS_validation failed to load, continuing without validation.");
-            instanceCreateInfo.enabledLayerCount = 0;
-            instanceCreateInfo.ppEnabledExtensionNames = extensions + 1;
-            instanceCreateInfo.enabledExtensionCount = extensionCount - 1;
-            result = vkCreateInstance(&instanceCreateInfo, VK_NULL_HANDLE, &gRenderer->vk);
-        }
+		instanceCreateInfo =
+		    vk2dInitInstanceCreateInfo((void *)&VK2D_DEFAULT_CONFIG, layers,
+			                           layerCount, extensions, extensionCount);
+		if (portability)
+			instanceCreateInfo.flags |=
+			    VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+		result = vkCreateInstance(&instanceCreateInfo, VK_NULL_HANDLE,
+		                          &gRenderer->vk);
+		if (result == VK_ERROR_LAYER_NOT_PRESENT && layerCount > 0) {
+			vk2dLogWarn("VK_LAYER_KHRONOS_validation failed to load, "
+			            "continuing without validation.");
+			instanceCreateInfo.enabledLayerCount = 0;
+			instanceCreateInfo.ppEnabledExtensionNames = extensions + 1;
+			instanceCreateInfo.enabledExtensionCount = extensionCount - 1;
+			gRenderer->options.enableDebug = false;
+			result = vkCreateInstance(&instanceCreateInfo, VK_NULL_HANDLE,
+			                          &gRenderer->vk);
+		}
 
-        if (result != VK_SUCCESS) {
-		    vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to create Vulkan instance, Vulkan error %i.", result);
-		    vk2dRendererQuit();
-		    return VK2D_ERROR;
+		if (result != VK_SUCCESS) {
+			vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+			          "Failed to create Vulkan instance, Vulkan error %i.",
+			          result);
+			vk2dRendererQuit();
+			return VK2D_ERROR;
 		}
-		gRenderer->pd = vk2dPhysicalDeviceFind(gRenderer->vk, VK2D_DEVICE_BEST_FIT);
+		gRenderer->window = window;
+		if (!SDL_Vulkan_CreateSurface(window, gRenderer->vk, NULL,
+		                              &gRenderer->surface)) {
+			vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+			          "Failed to create Vulkan surface: %s", SDL_GetError());
+			vk2dRendererQuit();
+			return VK2D_ERROR;
+		}
+		gRenderer->pd =
+		    vk2dPhysicalDeviceFind(gRenderer->vk, VK2D_DEVICE_BEST_FIT);
 		if (vk2dStatusFatal()) {
-            vk2dRaise(0, "\nFailed to initialize renderer.");
-            vk2dRendererQuit();
-            return VK2D_ERROR;
+			vk2dRaise(0, "\nFailed to initialize renderer.");
+			vk2dRendererQuit();
+			return VK2D_ERROR;
 		}
-		gRenderer->ld = vk2dLogicalDeviceCreate(gRenderer->pd, false, true, userOptions.enableDebug, &gRenderer->limits);
-        if (vk2dStatusFatal()) {
-            vk2dRendererQuit();
-            return VK2D_ERROR;
-        }
+		gRenderer->ld = vk2dLogicalDeviceCreate(gRenderer->pd, false, true,
+		                                        userOptions.enableDebug,
+		                                        &gRenderer->limits);
+		if (vk2dStatusFatal()) {
+			vk2dRendererQuit();
+			return VK2D_ERROR;
+		}
 		gRenderer->window = window;
 
-        // Make the host machine string
-        VkPhysicalDeviceProperties props;
-        vkGetPhysicalDeviceProperties(gRenderer->pd->dev, &props);
-        snprintf((void*)gHostMachineBuffer, gHostMachineBufferSize,
-                 "%s, SDL %i.%i.%i | Host: %i logical cores, %0.2fgb RAM | Device: %s, Vulkan %i.%i.%i, Vulkan2D %i.%i.%i",
-                 SDL_GetPlatform(),
-                 SDL_MAJOR_VERSION,
-                 SDL_MINOR_VERSION,
-                 SDL_MICRO_VERSION,
-                 SDL_GetNumLogicalCPUCores(),
-                 (float)SDL_GetSystemRAM() / 1024.0f,
-                 props.deviceName,
-                 VK_VERSION_MAJOR(props.apiVersion),
-                 VK_VERSION_MINOR(props.apiVersion),
-                 VK_VERSION_PATCH(props.apiVersion),
-                 VK2D_VERSION_MAJOR,
-                 VK2D_VERSION_MINOR,
-                 VK2D_VERSION_PATCH
-        );
+		// Make the host machine string
+		VkPhysicalDeviceProperties props;
+		vkGetPhysicalDeviceProperties(gRenderer->pd->dev, &props);
+		snprintf((void *)gHostMachineBuffer, gHostMachineBufferSize,
+		         "%s, SDL %i.%i.%i | Host: %i logical cores, %0.2fgb RAM | "
+		         "Device: %s, Vulkan %i.%i.%i, Vulkan2D %i.%i.%i",
+		         SDL_GetPlatform(), SDL_MAJOR_VERSION, SDL_MINOR_VERSION,
+		         SDL_MICRO_VERSION, SDL_GetNumLogicalCPUCores(),
+		         (float)SDL_GetSystemRAM() / 1024.0f, props.deviceName,
+		         VK_VERSION_MAJOR(props.apiVersion),
+		         VK_VERSION_MINOR(props.apiVersion),
+		         VK_VERSION_PATCH(props.apiVersion), VK2D_VERSION_MAJOR,
+		         VK2D_VERSION_MINOR, VK2D_VERSION_PATCH);
 
-        vk2dValidationWriteHeader();
+		vk2dValidationWriteHeader();
 
-		// Assign user settings, except for screen mode which will be handled later
+		if (userOptions.vramPageSize < sizeof(VK2DUniformBufferObject) ||
+		    userOptions.vramPageSize % 4 != 0 ||
+		    userOptions.vramPageSize > props.limits.maxStorageBufferRange) {
+			vk2dRaise(
+			    VK2D_STATUS_BAD_FORMAT,
+			    "VRAM page size is outside the renderer's supported range.");
+			vk2dRendererQuit();
+			return VK2D_ERROR;
+		}
+		// Assign user settings, except for screen mode which will be handled
+		// later
 		gRenderer->config = config;
-		gRenderer->config.msaa = gRenderer->limits.maxMSAA >= config.msaa ? config.msaa : gRenderer->limits.maxMSAA;
+		gRenderer->config.msaa = gRenderer->limits.maxMSAA >= config.msaa
+		                             ? config.msaa
+		                             : gRenderer->limits.maxMSAA;
 		gRenderer->newConfig = gRenderer->config;
 
 		// Calculate the limit for shader uniform buffers
-		gRenderer->limits.maxShaderBufferSize = gRenderer->pd->props.limits.maxUniformBufferRange < userOptions.vramPageSize ? gRenderer->pd->props.limits.maxUniformBufferRange : userOptions.vramPageSize;
-		gRenderer->limits.maxGeometryVertices = (userOptions.vramPageSize / sizeof(VK2DVertexColour)) - 1;
+		gRenderer->limits.maxShaderBufferSize =
+		    gRenderer->pd->props.limits.maxUniformBufferRange <
+		            userOptions.vramPageSize
+		        ? gRenderer->pd->props.limits.maxUniformBufferRange
+		        : userOptions.vramPageSize;
+		gRenderer->limits.maxGeometryVertices =
+		    (userOptions.vramPageSize / sizeof(VK2DVertexColour)) - 1;
 
 		// Create the VMA
 		VmaAllocatorCreateInfo allocatorCreateInfo = {0};
@@ -281,24 +341,38 @@ VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config, const
 		allocatorCreateInfo.physicalDevice = gRenderer->pd->dev;
 		allocatorCreateInfo.instance = gRenderer->vk;
 		allocatorCreateInfo.vulkanApiVersion = VK_MAKE_VERSION(1, 1, 0);
-		allocatorCreateInfo.flags = gRenderer->limits.supportsVRAMUsage ? VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT : 0;
+		allocatorCreateInfo.flags =
+		    gRenderer->limits.supportsVRAMUsage
+		        ? VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT
+		        : 0;
 		result = vmaCreateAllocator(&allocatorCreateInfo, &gRenderer->vma);
-        if (result != VK_SUCCESS) {
-            vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "\nFailed to initialize VMA, Vulkan error %i.", result);
-            vk2dRendererQuit();
-            return VK2D_ERROR;
-        }
-
-        // Create budget list
-        gRenderer->vmaBudgets = malloc(gRenderer->pd->mem.memoryHeapCount * sizeof(VmaBudget));
-		if (gRenderer->vmaBudgets == NULL) {
-			vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate VRAM budget list.");
+		if (result != VK_SUCCESS) {
+			vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+			          "\nFailed to initialize VMA, Vulkan error %i.", result);
 			vk2dRendererQuit();
 			return VK2D_ERROR;
 		}
 
-		// Stop at the failing subsystem so later initialization never uses an invalid handle.
-#define VK2D_INIT_STEP(step) do { step; if (vk2dStatusFatal()) { vk2dRendererQuit(); return VK2D_ERROR; } } while (0)
+		// Create budget list
+		gRenderer->vmaBudgets =
+		    malloc(gRenderer->pd->mem.memoryHeapCount * sizeof(VmaBudget));
+		if (gRenderer->vmaBudgets == NULL) {
+			vk2dRaise(VK2D_STATUS_OUT_OF_RAM,
+			          "Failed to allocate VRAM budget list.");
+			vk2dRendererQuit();
+			return VK2D_ERROR;
+		}
+
+		// Stop at the failing subsystem so later initialization never uses an
+		// invalid handle.
+#define VK2D_INIT_STEP(step)                                                   \
+	do {                                                                       \
+		step;                                                                  \
+		if (vk2dStatusFatal()) {                                               \
+			vk2dRendererQuit();                                                \
+			return VK2D_ERROR;                                                 \
+		}                                                                      \
+	} while (0)
 		VK2D_INIT_STEP(_vk2dRendererCreateDebug());
 		VK2D_INIT_STEP(_vk2dRendererCreateWindowSurface());
 		VK2D_INIT_STEP(_vk2dRendererCreateSwapchain());
@@ -306,6 +380,7 @@ VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config, const
 		VK2D_INIT_STEP(_vk2dRendererCreateDepthBuffer());
 		VK2D_INIT_STEP(_vk2dRendererCreateRenderPass());
 		VK2D_INIT_STEP(_vk2dRendererCreateDescriptorSetLayouts());
+		VK2D_INIT_STEP(_vk2dRendererCreatePipelineCache());
 		VK2D_INIT_STEP(_vk2dRendererCreatePipelines());
 		VK2D_INIT_STEP(_vk2dRendererCreateFrameBuffer());
 		VK2D_INIT_STEP(_vk2dRendererCreateDescriptorPool(false));
@@ -319,7 +394,7 @@ VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config, const
 		VK2D_INIT_STEP(_vk2dInitShaderCompiler());
 #undef VK2D_INIT_STEP
 
-		vk2dRendererSetColourMod((void*)VK2D_DEFAULT_COLOUR_MOD);
+		vk2dRendererSetColourMod((void *)VK2D_DEFAULT_COLOUR_MOD);
 		gRenderer->viewport.x = 0;
 		gRenderer->viewport.y = 0;
 		gRenderer->viewport.width = gRenderer->surfaceWidth;
@@ -330,11 +405,12 @@ VK2DResult vk2dRendererInit(SDL_Window *window, VK2DRendererConfig config, const
 		// Initialize the random seed
 		SDL_SetAtomicInt(&gRNG, time(0));
 
-    	// Start the first frame
-    	vk2dRendererStartFrame(VK2D_BLACK);
+		// Start the first frame
+		vk2dRendererStartFrame(VK2D_BLACK);
 	} else {
 		errorCode = VK2D_ERROR;
-		vk2dRaise(VK2D_STATUS_OUT_OF_RAM, "Failed to allocate renderer struct.");
+		vk2dRaise(VK2D_STATUS_OUT_OF_RAM,
+		          "Failed to allocate renderer struct.");
 	}
 
 	return errorCode;
@@ -344,11 +420,17 @@ void vk2dRendererQuit() {
 	if (gRenderer != NULL) {
 		if (gRenderer->vma != NULL)
 			vk2dRendererEndFrame();
-	    if (gRenderer->ld != NULL && gRenderer->ld->queue != NULL)
-		    vkQueueWaitIdle(gRenderer->ld->queue);
+		if (gRenderer->ld != NULL && gRenderer->ld->queue != NULL)
+			vkQueueWaitIdle(gRenderer->ld->queue);
 
+		gRenderer->shuttingDown = true;
+		_vk2dRendererCollectRetired(true);
+		if (gRenderer->vma != NULL)
+			_vk2dRendererDestroyUploads();
+		if (gRenderer->ld != NULL)
+			_vk2dRendererDestroyPipelineCache();
 		// Destroy subsystems
-        _vk2dQuitShaderCompiler();
+		_vk2dQuitShaderCompiler();
 		if (gRenderer->vma != NULL) {
 			_vk2dRendererQuitNuklear();
 			_vk2dRendererDestroySpriteBatching();
@@ -365,40 +447,42 @@ void vk2dRendererQuit() {
 			_vk2dRendererDestroyDepthBuffer();
 			_vk2dRendererDestroyColourResources();
 			_vk2dRendererDestroySwapchain();
-			_vk2dRendererDestroyWindowSurface();
+
 			_vk2dRendererDestroyDebug();
 			vmaDestroyAllocator(gRenderer->vma);
 		}
 
 		// Destroy core bits
+		if (gRenderer->surface != VK_NULL_HANDLE)
+			_vk2dRendererDestroyWindowSurface();
 		vk2dLogicalDeviceFree(gRenderer->ld);
 		vk2dPhysicalDeviceFree(gRenderer->pd);
 		free(gRenderer->vmaBudgets);
 		if (gRenderer->vk != VK_NULL_HANDLE)
 			vkDestroyInstance(gRenderer->vk, VK_NULL_HANDLE);
 
-        vk2dLogInfo("VK2D has been uninitialized.");
+		vk2dLogInfo("VK2D has been uninitialized.");
 		vk2dValidationEnd();
 		free(gRenderer);
 		gRenderer = NULL;
 	}
 }
 
-const char *
-vk2dHostInformation()
-{
-	return (void *)gHostMachineBuffer;
-}
+const char *vk2dHostInformation() { return (void *)gHostMachineBuffer; }
 
 void vk2dRendererWait() {
-	if (vk2dRendererGetPointer() != NULL)
-		vkQueueWaitIdle(gRenderer->ld->queue);
+	if (vk2dRendererGetPointer() != NULL && _vk2dRendererFlushUploads() &&
+	    vkQueueWaitIdle(gRenderer->ld->queue) == VK_SUCCESS) {
+		gRenderer->completedSerial = gRenderer->submittedSerial;
+		_vk2dRendererCollectRetired(false);
+	}
 }
 
 VK2DRenderer vk2dRendererGetPointer() {
-    if (gRenderer == NULL) {
-        vk2dRaise(VK2D_STATUS_RENDERER_NOT_INITIALIZED, "Renderer not initialized.");
-    }
+	if (gRenderer == NULL) {
+		vk2dRaise(VK2D_STATUS_RENDERER_NOT_INITIALIZED,
+		          "Renderer not initialized.");
+	}
 	return gRenderer;
 }
 
@@ -421,35 +505,58 @@ bool vk2dRendererHasStdoutLogging() {
 void vk2dRendererSetConfig(VK2DRendererConfig config) {
 	if (vk2dRendererGetPointer() != NULL) {
 		gRenderer->newConfig = config;
-		gRenderer->newConfig.msaa = gRenderer->limits.maxMSAA >= config.msaa ? config.msaa : gRenderer->limits.maxMSAA;
+		gRenderer->newConfig.msaa = gRenderer->limits.maxMSAA >= config.msaa
+		                                ? config.msaa
+		                                : gRenderer->limits.maxMSAA;
 		vk2dRendererResetSwapchain();
 	}
 }
 
+VK2DRendererStats vk2dRendererGetStats() {
+	return gRenderer != NULL ? gRenderer->stats : (VK2DRendererStats){0};
+}
+
 double vk2dRendererGetGPUFrameTime() {
-	return gRenderer != NULL ? gRenderer->gpuFrameMs : -1; // no raise: debug overlays ask before a renderer exists
+	return gRenderer != NULL
+	           ? gRenderer->gpuFrameMs
+			   : -1; // no raise: debug overlays ask before a renderer exists
 }
 
 const VkPhysicalDeviceProperties *vk2dRendererGetDeviceProperties() {
-	return gRenderer != NULL && gRenderer->pd != NULL ? &gRenderer->pd->props : NULL;
+	return gRenderer != NULL && gRenderer->pd != NULL ? &gRenderer->pd->props
+	                                                  : NULL;
 }
 
 void vk2dRendererGetVRAMUsage(float *inUse, float *total) {
-    *inUse = 0;
-    *total = 0;
-    vmaGetHeapBudgets(gRenderer->vma, gRenderer->vmaBudgets);
-    for (int i = 0; i < gRenderer->pd->mem.memoryHeapCount; i++) {
-        if ((gRenderer->pd->mem.memoryHeaps[i].flags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) == 0) continue;
-        *total += gRenderer->vmaBudgets[i].budget;
-        *inUse += gRenderer->vmaBudgets[i].usage;
-    }
-    *total /= 1048576;
-    *inUse /= 1048576;
+	*inUse = 0;
+	*total = 0;
+	vmaGetHeapBudgets(gRenderer->vma, gRenderer->vmaBudgets);
+	for (int i = 0; i < gRenderer->pd->mem.memoryHeapCount; i++) {
+		if ((gRenderer->pd->mem.memoryHeaps[i].flags &
+		     VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) == 0)
+			continue;
+		*total += gRenderer->vmaBudgets[i].budget;
+		*inUse += gRenderer->vmaBudgets[i].usage;
+	}
+	*total /= 1048576;
+	*inUse /= 1048576;
 }
 
 void vk2dRendererStartFrame(const vec4 clearColour) {
 	if (vk2dRendererGetPointer() != NULL) {
-		if (!gRenderer->procedStartFrame) {
+		if (!gRenderer->procedStartFrame && !vk2dStatusFatal()) {
+			int width = 0, height = 0;
+			if ((SDL_GetWindowFlags(gRenderer->window) &
+			     SDL_WINDOW_MINIMIZED) ||
+			    !SDL_GetWindowSizeInPixels(gRenderer->window, &width,
+			                               &height) ||
+			    width <= 0 || height <= 0)
+				return;
+			if (gRenderer->resetSwapchain) {
+				_vk2dRendererResetSwapchain();
+				if (gRenderer->resetSwapchain || vk2dStatusFatal())
+					return;
+			}
 			gRenderer->procedStartFrame = true;
 
 			/*********** Get image and synchronization ***********/
@@ -457,25 +564,59 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 			gRenderer->previousTime = SDL_GetPerformanceCounter();
 
 			// Wait for previous rendering to be finished
-			vkWaitForFences(gRenderer->ld->dev, 1, &gRenderer->inFlightFences[gRenderer->currentFrame], VK_TRUE,
-							UINT64_MAX);
+			uint64_t waitStart = SDL_GetPerformanceCounter();
+			VkResult waitResult = vkWaitForFences(
+			    gRenderer->ld->dev, 1,
+			    &gRenderer->inFlightFences[gRenderer->currentFrame], VK_TRUE,
+			    UINT64_MAX);
+			gRenderer->stats.fenceWaitMs =
+			    (double)(SDL_GetPerformanceCounter() - waitStart) * 1000.0 /
+			    SDL_GetPerformanceFrequency();
+			if (waitResult != VK_SUCCESS) {
+				gRenderer->procedStartFrame = false;
+				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Failed to wait for frame fence (%i).", waitResult);
+				return;
+			}
+			if (gRenderer->completedSerial <
+			    gRenderer->frameSerial[gRenderer->currentFrame])
+				gRenderer->completedSerial =
+				    gRenderer->frameSerial[gRenderer->currentFrame];
+			_vk2dRendererCollectRetired(false);
 
-			// That frame is done on the GPU, so its timestamps are ready without waiting
-			if (gRenderer->gpuTimer != VK_NULL_HANDLE && gRenderer->gpuTimed[gRenderer->currentFrame]) {
-				uint64_t stamps[2];
-				if (vkGetQueryPoolResults(gRenderer->ld->dev, gRenderer->gpuTimer, gRenderer->currentFrame * 2, 2,
-										  sizeof(stamps), stamps, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS
-					&& stamps[1] >= stamps[0])
-					gRenderer->gpuFrameMs = (double)(stamps[1] - stamps[0]) * gRenderer->pd->props.limits.timestampPeriod / 1e6;
+			// That frame is done on the GPU, so its timestamps are ready
+			// without waiting
+			if (gRenderer->gpuTimer != VK_NULL_HANDLE &&
+			    gRenderer->gpuTimed[gRenderer->currentFrame]) {
+				uint64_t stamps[6];
+				if (vkGetQueryPoolResults(
+				        gRenderer->ld->dev, gRenderer->gpuTimer,
+				        gRenderer->currentFrame * 6, 6, sizeof(stamps), stamps,
+				        sizeof(uint64_t),
+				        VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+					double period =
+					    gRenderer->pd->props.limits.timestampPeriod / 1e6;
+					double *times[] = {&gRenderer->stats.uploadMs,
+					                   &gRenderer->stats.computeMs,
+					                   &gRenderer->stats.graphicsMs};
+					for (int i = 0; i < 3; i++)
+						if (stamps[i * 2 + 1] >= stamps[i * 2])
+							*times[i] =
+							    (double)(stamps[i * 2 + 1] - stamps[i * 2]) *
+							    period;
+					gRenderer->gpuFrameMs = gRenderer->stats.graphicsMs;
+				}
 				gRenderer->gpuTimed[gRenderer->currentFrame] = false;
 			}
 
 			// Acquire image
 			VkResult result;
 			for (;;) {
-				result = vkAcquireNextImageKHR(gRenderer->ld->dev, gRenderer->swapchain, UINT64_MAX,
-								  gRenderer->imageAvailableSemaphores[gRenderer->currentFrame], VK_NULL_HANDLE,
-								  &gRenderer->scImageIndex);
+				result = vkAcquireNextImageKHR(
+				    gRenderer->ld->dev, gRenderer->swapchain, UINT64_MAX,
+				    gRenderer
+				        ->imageAvailableSemaphores[gRenderer->currentFrame],
+				    VK_NULL_HANDLE, &gRenderer->scImageIndex);
 				switch (result) {
 				case VK_SUCCESS:
 					break;
@@ -489,7 +630,10 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 						gRenderer->procedStartFrame = false;
 						return;
 					}
-					gRenderer->resetSwapchain = false;
+					if (gRenderer->resetSwapchain) {
+						gRenderer->procedStartFrame = false;
+						return;
+					}
 					continue;
 				case VK_NOT_READY:
 				case VK_TIMEOUT:
@@ -498,22 +642,30 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 					return;
 				case VK_ERROR_DEVICE_LOST:
 					gRenderer->procedStartFrame = false;
-					vk2dRaise(VK2D_STATUS_DEVICE_LOST, "Vulkan device lost during image acquisition.");
+					vk2dRaise(VK2D_STATUS_DEVICE_LOST,
+					          "Vulkan device lost during image acquisition.");
 					return;
 				default:
 					gRenderer->procedStartFrame = false;
-					vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to acquire next image, Vulkan error %i.", result);
+					vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+					          "Failed to acquire next image, Vulkan error %i.",
+					          result);
 					return;
 				}
-				// Only success and suboptimal results reach the image-dependent work.
+				// Only success and suboptimal results reach the image-dependent
+				// work.
 				break;
 			}
 
-			if (gRenderer->imagesInFlight[gRenderer->scImageIndex] != VK_NULL_HANDLE) {
-				vkWaitForFences(gRenderer->ld->dev, 1, &gRenderer->imagesInFlight[gRenderer->scImageIndex], VK_TRUE,
-								UINT64_MAX);
+			if (gRenderer->imagesInFlight[gRenderer->scImageIndex] !=
+			    VK_NULL_HANDLE) {
+				vkWaitForFences(
+				    gRenderer->ld->dev, 1,
+				    &gRenderer->imagesInFlight[gRenderer->scImageIndex],
+				    VK_TRUE, UINT64_MAX);
 			}
-			gRenderer->imagesInFlight[gRenderer->scImageIndex] = gRenderer->inFlightFences[gRenderer->currentFrame];
+			gRenderer->imagesInFlight[gRenderer->scImageIndex] =
+			    gRenderer->inFlightFences[gRenderer->currentFrame];
 
 			/*********** Start-of-frame tasks ***********/
 
@@ -521,53 +673,90 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 			_vk2dRendererResetBoundPointers();
 
 			// Update VMA's frame
-            vmaSetCurrentFrameIndex(gRenderer->vma, gRenderer->currentFrame);
+			vmaSetCurrentFrameIndex(gRenderer->vma, gRenderer->currentFrame);
 
 			// Reset current render targets
-			gRenderer->targetFrameBuffer = gRenderer->framebuffers[gRenderer->scImageIndex];
+			gRenderer->targetFrameBuffer =
+			    gRenderer->framebuffers[gRenderer->scImageIndex];
 			gRenderer->targetRenderPass = gRenderer->renderPass;
 			gRenderer->targetSubPass = 0;
-			gRenderer->targetImage = gRenderer->swapchainImages[gRenderer->scImageIndex];
-			gRenderer->targetUBOSet = gRenderer->uboDescriptorSets[gRenderer->currentFrame]; // TODO: Should prob be reworked
+			gRenderer->targetImage =
+			    gRenderer->swapchainImages[gRenderer->scImageIndex];
+			gRenderer->targetUBOSet =
+			    gRenderer->uboDescriptorSets
+			        [gRenderer->currentFrame]; // TODO: Should prob be reworked
 			gRenderer->target = VK2D_TARGET_SCREEN;
 			_vk2dRendererResetBatch();
 
 			// Start the render pass
 			VkCommandBufferBeginInfo beginInfo = vk2dInitCommandBufferBeginInfo(
-					VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
-					VK_NULL_HANDLE);
-			result = vkResetCommandBuffer(gRenderer->commandBuffer[gRenderer->scImageIndex], 0);
-            VkResult result2 = vkResetCommandBuffer(gRenderer->dbCommandBuffer[gRenderer->scImageIndex], 0);
-            VkResult result3 = vkResetCommandBuffer(gRenderer->computeCommandBuffer[gRenderer->scImageIndex], 0);
-            if (result != VK_SUCCESS || result2 != VK_SUCCESS || result3 != VK_SUCCESS) {
-			    vk2dRaise(VK2D_STATUS_OUT_OF_VRAM, "Failed to reset command buffer at start of frame.");
-			    return;
+			    VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT, VK_NULL_HANDLE);
+			result = vkResetCommandBuffer(
+			    gRenderer->commandBuffer[gRenderer->scImageIndex], 0);
+			VkResult result2 = vkResetCommandBuffer(
+			    gRenderer->dbCommandBuffer[gRenderer->scImageIndex], 0);
+			VkResult result3 = vkResetCommandBuffer(
+			    gRenderer->computeCommandBuffer[gRenderer->scImageIndex], 0);
+			if (result != VK_SUCCESS || result2 != VK_SUCCESS ||
+			    result3 != VK_SUCCESS) {
+				vk2dRaise(VK2D_STATUS_OUT_OF_VRAM,
+				          "Failed to reset command buffer at start of frame.");
+				return;
 			}
-			result = vkBeginCommandBuffer(gRenderer->commandBuffer[gRenderer->scImageIndex], &beginInfo);
-            result2 = vkBeginCommandBuffer(gRenderer->dbCommandBuffer[gRenderer->scImageIndex], &beginInfo);
-            result3 = vkBeginCommandBuffer(gRenderer->computeCommandBuffer[gRenderer->scImageIndex], &beginInfo);
-            if (result != VK_SUCCESS || result2 != VK_SUCCESS || result3 != VK_SUCCESS) {
-                vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to begin command buffer at start of frame, Vulkan error %i/%i/%i.", result, result2, result3);
-                return;
-            }
+			result = vkBeginCommandBuffer(
+			    gRenderer->commandBuffer[gRenderer->scImageIndex], &beginInfo);
+			result2 = vkBeginCommandBuffer(
+			    gRenderer->dbCommandBuffer[gRenderer->scImageIndex],
+			    &beginInfo);
+			result3 = vkBeginCommandBuffer(
+			    gRenderer->computeCommandBuffer[gRenderer->scImageIndex],
+			    &beginInfo);
+			if (result != VK_SUCCESS || result2 != VK_SUCCESS ||
+			    result3 != VK_SUCCESS) {
+				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Failed to begin command buffer at start of frame, "
+				          "Vulkan error %i/%i/%i.",
+				          result, result2, result3);
+				return;
+			}
 			if (gRenderer->gpuTimer != VK_NULL_HANDLE) {
-				// Reset in the descriptor buffer, which is submitted first and never inside a render pass; start the clock in
-				// the main buffer at colour output, which waits for the swapchain image, so vsync waits are not counted.
-				vkCmdResetQueryPool(gRenderer->dbCommandBuffer[gRenderer->scImageIndex], gRenderer->gpuTimer, gRenderer->currentFrame * 2, 2);
-				vkCmdWriteTimestamp(gRenderer->commandBuffer[gRenderer->scImageIndex], VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-									gRenderer->gpuTimer, gRenderer->currentFrame * 2);
+				// Reset in the descriptor buffer, which is submitted first and
+				// never inside a render pass; start the clock in the main
+				// buffer at colour output, which waits for the swapchain image,
+				// so vsync waits are not counted.
+				vkCmdResetQueryPool(
+				    gRenderer->dbCommandBuffer[gRenderer->scImageIndex],
+				    gRenderer->gpuTimer, gRenderer->currentFrame * 6, 6);
+				vkCmdWriteTimestamp(
+				    gRenderer->commandBuffer[gRenderer->scImageIndex],
+				    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+				    gRenderer->gpuTimer, gRenderer->currentFrame * 6 + 4);
 			}
 
+			if (gRenderer->gpuTimer != VK_NULL_HANDLE) {
+				vkCmdWriteTimestamp(
+				    gRenderer->dbCommandBuffer[gRenderer->scImageIndex],
+				    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, gRenderer->gpuTimer,
+				    gRenderer->currentFrame * 6);
+				vkCmdWriteTimestamp(
+				    gRenderer->computeCommandBuffer[gRenderer->scImageIndex],
+				    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, gRenderer->gpuTimer,
+				    gRenderer->currentFrame * 6 + 2);
+			}
 			// Begin descriptor buffer and sprite batching
-            vk2dDescriptorBufferBeginFrame(gRenderer->descriptorBuffers[gRenderer->currentFrame], gRenderer->dbCommandBuffer[gRenderer->scImageIndex]);
-            //gRenderer->spriteBatchCount = 0;
+			vk2dDescriptorBufferBeginFrame(
+			    gRenderer->descriptorBuffers[gRenderer->currentFrame],
+			    gRenderer->dbCommandBuffer[gRenderer->scImageIndex]);
+			// gRenderer->spriteBatchCount = 0;
 
 			// Desc cons
-			vk2dDescConReset(gRenderer->descConShaders[gRenderer->currentFrame]);
-            vk2dDescConReset(gRenderer->descConCompute[gRenderer->currentFrame]);
-            vk2dDescConReset(gRenderer->descConSBO[gRenderer->currentFrame]);
+			vk2dDescConReset(
+			    gRenderer->descConShaders[gRenderer->currentFrame]);
+			vk2dDescConReset(
+			    gRenderer->descConCompute[gRenderer->currentFrame]);
+			vk2dDescConReset(gRenderer->descConSBO[gRenderer->currentFrame]);
 
-            // Setup render pass
+			// Setup render pass
 			VkRect2D rect = {0};
 			rect.extent.width = gRenderer->surfaceWidth;
 			rect.extent.height = gRenderer->surfaceHeight;
@@ -578,18 +767,21 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 			clearValues[0].color.float32[2] = clearColour[2];
 			clearValues[0].color.float32[3] = clearColour[3];
 			clearValues[1].depthStencil.depth = 1;
-			VkRenderPassBeginInfo renderPassBeginInfo = vk2dInitRenderPassBeginInfo(
-					gRenderer->renderPass,
-					gRenderer->framebuffers[gRenderer->scImageIndex],
-					rect,
-					clearValues,
-					clearCount);
+			VkRenderPassBeginInfo renderPassBeginInfo =
+			    vk2dInitRenderPassBeginInfo(
+			        gRenderer->renderPass,
+			        gRenderer->framebuffers[gRenderer->scImageIndex], rect,
+			        clearValues, clearCount);
 
-			vkCmdBeginRenderPass(gRenderer->commandBuffer[gRenderer->scImageIndex], &renderPassBeginInfo,
-								 VK_SUBPASS_CONTENTS_INLINE);
+			vkCmdBeginRenderPass(
+			    gRenderer->commandBuffer[gRenderer->scImageIndex],
+			    &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
 
 			// Bind compute pipeline to the compute buffer
-            vkCmdBindPipeline(gRenderer->computeCommandBuffer[gRenderer->scImageIndex], VK_PIPELINE_BIND_POINT_COMPUTE, vk2dPipelineGetCompute(gRenderer->spriteBatchPipe));
+			vkCmdBindPipeline(
+			    gRenderer->computeCommandBuffer[gRenderer->scImageIndex],
+			    VK_PIPELINE_BIND_POINT_COMPUTE,
+			    vk2dPipelineGetCompute(gRenderer->spriteBatchPipe));
 		}
 	}
 }
@@ -598,119 +790,171 @@ VK2DResult vk2dRendererEndFrame() {
 	VK2DResult res = VK2D_SUCCESS;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
 		if (gRenderer->procedStartFrame) {
-		    // Flush whatevers on batch
-		    vk2dRendererFlushSpriteBatch();
+			// Flush whatevers on batch
+			vk2dRendererFlushSpriteBatch();
 
 			// Flush the cameras into the ubo
 			for (int i = 0; i < VK2D_MAX_CAMERAS; i++)
 				if (gRenderer->cameras[i].state == VK2D_CAMERA_STATE_NORMAL)
-					_vk2dCameraUpdateUBO(&gRenderer->workingUBO, &gRenderer->cameras[i].spec, i);
+					_vk2dCameraUpdateUBO(&gRenderer->workingUBO,
+					                     &gRenderer->cameras[i].spec, i);
 			_vk2dRendererFlushUBOBuffers();
-
-			gRenderer->procedStartFrame = false;
 
 			// Make sure we're not in the wrong pipeline
 			if (gRenderer->target != VK2D_TARGET_SCREEN) {
 				vk2dRendererSetTarget(VK2D_TARGET_SCREEN);
 			}
 
+			gRenderer->procedStartFrame = false;
+
 			// Dispatch compute and end the descriptor buffer frame
-            vkCmdEndRenderPass(gRenderer->commandBuffer[gRenderer->scImageIndex]);
+			vkCmdEndRenderPass(
+			    gRenderer->commandBuffer[gRenderer->scImageIndex]);
 			//_vk2dRendererDispatchCompute();
-            vk2dDescriptorBufferEndFrame(gRenderer->descriptorBuffers[gRenderer->currentFrame], gRenderer->dbCommandBuffer[gRenderer->scImageIndex]);
+			vk2dDescriptorBufferEndFrame(
+			    gRenderer->descriptorBuffers[gRenderer->currentFrame],
+			    gRenderer->dbCommandBuffer[gRenderer->scImageIndex]);
 
-            // Record necessary pipeline barriers to the copy and compute buffers
-            vk2dDescriptorBufferRecordCopyPipelineBarrier(gRenderer->descriptorBuffers[gRenderer->currentFrame], gRenderer->dbCommandBuffer[gRenderer->scImageIndex]);
-            vk2dDescriptorBufferRecordComputePipelineBarrier(gRenderer->descriptorBuffers[gRenderer->currentFrame], gRenderer->computeCommandBuffer[gRenderer->scImageIndex]);
+			// Record necessary pipeline barriers to the copy and compute
+			// buffers
+			vk2dDescriptorBufferRecordCopyPipelineBarrier(
+			    gRenderer->descriptorBuffers[gRenderer->currentFrame],
+			    gRenderer->dbCommandBuffer[gRenderer->scImageIndex]);
+			vk2dDescriptorBufferRecordComputePipelineBarrier(
+			    gRenderer->descriptorBuffers[gRenderer->currentFrame],
+			    gRenderer->computeCommandBuffer[gRenderer->scImageIndex]);
 
-            if (gRenderer->gpuTimer != VK_NULL_HANDLE) { // the main buffer is submitted last
-				vkCmdWriteTimestamp(gRenderer->commandBuffer[gRenderer->scImageIndex], VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
-									gRenderer->gpuTimer, gRenderer->currentFrame * 2 + 1);
+			if (gRenderer->gpuTimer != VK_NULL_HANDLE) {
+				vkCmdWriteTimestamp(
+				    gRenderer->dbCommandBuffer[gRenderer->scImageIndex],
+				    VK_PIPELINE_STAGE_TRANSFER_BIT, gRenderer->gpuTimer,
+				    gRenderer->currentFrame * 6 + 1);
+				vkCmdWriteTimestamp(
+				    gRenderer->computeCommandBuffer[gRenderer->scImageIndex],
+				    VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, gRenderer->gpuTimer,
+				    gRenderer->currentFrame * 6 + 3);
+				vkCmdWriteTimestamp(
+				    gRenderer->commandBuffer[gRenderer->scImageIndex],
+				    VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, gRenderer->gpuTimer,
+				    gRenderer->currentFrame * 6 + 5);
 				gRenderer->gpuTimed[gRenderer->currentFrame] = true;
 			}
 
-            // PRESENT
-            VkResult result = vkEndCommandBuffer(gRenderer->commandBuffer[gRenderer->scImageIndex]);
-            VkResult result2 = vkEndCommandBuffer(gRenderer->dbCommandBuffer[gRenderer->scImageIndex]);
-            VkResult result3 = vkEndCommandBuffer(gRenderer->computeCommandBuffer[gRenderer->scImageIndex]);
-            if (result != VK_SUCCESS || result2 != VK_SUCCESS || result3 != VK_SUCCESS) {
-                vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to begin command buffer at start of frame, Vulkan error %i/%i/%i.", result, result2, result3);
-                return VK2D_ERROR;
-            }
+			// PRESENT
+			VkResult result = vkEndCommandBuffer(
+			    gRenderer->commandBuffer[gRenderer->scImageIndex]);
+			VkResult result2 = vkEndCommandBuffer(
+			    gRenderer->dbCommandBuffer[gRenderer->scImageIndex]);
+			VkResult result3 = vkEndCommandBuffer(
+			    gRenderer->computeCommandBuffer[gRenderer->scImageIndex]);
+			if (result != VK_SUCCESS || result2 != VK_SUCCESS ||
+			    result3 != VK_SUCCESS) {
+				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Failed to begin command buffer at start of frame, "
+				          "Vulkan error %i/%i/%i.",
+				          result, result2, result3);
+				return VK2D_ERROR;
+			}
 
 			// Wait for image before doing things
-			VkPipelineStageFlags waitStage[] = {VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
-			VkCommandBuffer bufs[] = {gRenderer->dbCommandBuffer[gRenderer->scImageIndex], gRenderer->computeCommandBuffer[gRenderer->scImageIndex], gRenderer->commandBuffer[gRenderer->scImageIndex]};
+			VkPipelineStageFlags waitStage[] = {
+			    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
+			VkCommandBuffer bufs[] = {
+			    gRenderer->dbCommandBuffer[gRenderer->scImageIndex],
+			    gRenderer->computeCommandBuffer[gRenderer->scImageIndex],
+			    gRenderer->commandBuffer[gRenderer->scImageIndex]};
 			VkSubmitInfo submitInfo = vk2dInitSubmitInfo(
-					bufs,
-					3,
-					&gRenderer->renderFinishedSemaphores[gRenderer->scImageIndex],
-					1,
-					&gRenderer->imageAvailableSemaphores[gRenderer->currentFrame],
-					1,
-					waitStage);
+			    bufs, 3,
+			    &gRenderer->renderFinishedSemaphores[gRenderer->scImageIndex],
+			    1,
+			    &gRenderer->imageAvailableSemaphores[gRenderer->currentFrame],
+			    1, waitStage);
 
 			// Submit queue
-			if (vkResetFences(gRenderer->ld->dev, 1, &gRenderer->inFlightFences[gRenderer->currentFrame]) != VK_SUCCESS) {
-			    vk2dRaise(VK2D_STATUS_OUT_OF_VRAM, "Failed to reset fences.");
-                return VK2D_ERROR;
+			if (!_vk2dRendererFlushUploads())
+				return VK2D_ERROR;
+			if (vkResetFences(
+			        gRenderer->ld->dev, 1,
+			        &gRenderer->inFlightFences[gRenderer->currentFrame]) !=
+			    VK_SUCCESS) {
+				vk2dRaise(VK2D_STATUS_OUT_OF_VRAM, "Failed to reset fences.");
+				return VK2D_ERROR;
 			}
-			result = vkQueueSubmit(gRenderer->ld->queue, 1, &submitInfo,
-										 gRenderer->inFlightFences[gRenderer->currentFrame]);
+			result = vkQueueSubmit(
+			    gRenderer->ld->queue, 1, &submitInfo,
+			    gRenderer->inFlightFences[gRenderer->currentFrame]);
 
-            // Error check queue
+			// Error check queue
 			if (result < 0) {
-			    if (result == VK_ERROR_DEVICE_LOST)
-			        vk2dRaise(VK2D_STATUS_DEVICE_LOST, "Vulkan device lost.");
-			    else
-                    vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to submit queue, Vulkan error %i.", result);
-                return VK2D_ERROR;
+				if (result == VK_ERROR_DEVICE_LOST)
+					vk2dRaise(VK2D_STATUS_DEVICE_LOST, "Vulkan device lost.");
+				else
+					vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+					          "Failed to submit queue, Vulkan error %i.",
+					          result);
+				return VK2D_ERROR;
 			}
+
+			gRenderer->frameSerial[gRenderer->currentFrame] =
+			    ++gRenderer->submittedSerial;
 
 			// Synchronization depends on if nuklear is enabled
-            VkSemaphore presentWaitSemaphores[1] = {gRenderer->renderFinishedSemaphores[gRenderer->scImageIndex]};
+			VkSemaphore presentWaitSemaphores[1] = {
+			    gRenderer->renderFinishedSemaphores[gRenderer->scImageIndex]};
 
-            // Draw nuklear
+			// Draw nuklear
 			if (gRenderer->options.enableNuklear) {
 				VkSemaphore nkSemaphore = nk_sdl_render(
 				    gRenderer->ld->queue, gRenderer->scImageIndex,
-				    gRenderer->renderFinishedSemaphores[gRenderer->scImageIndex],
+				    gRenderer
+				        ->renderFinishedSemaphores[gRenderer->scImageIndex],
 				    NK_ANTI_ALIASING_ON);
-                presentWaitSemaphores[0] = nkSemaphore;
+				presentWaitSemaphores[0] = nkSemaphore;
 			}
 
 			// Final present info bit
-			VkPresentInfoKHR presentInfo = vk2dInitPresentInfoKHR(&gRenderer->swapchain, 1, &gRenderer->scImageIndex,
-																  &result,
-																  presentWaitSemaphores,
-																  1);
-			VkResult queueRes = vkQueuePresentKHR(gRenderer->ld->queue, &presentInfo);
+			VkPresentInfoKHR presentInfo = vk2dInitPresentInfoKHR(
+			    &gRenderer->swapchain, 1, &gRenderer->scImageIndex, &result,
+			    presentWaitSemaphores, 1);
+			VkResult queueRes =
+			    vkQueuePresentKHR(gRenderer->ld->queue, &presentInfo);
 
-			// Wayland doesn't mark resized swapchains as out of date (it just stretches the old frame), so poll the window size manually.∏
-			if (gRenderer->surfaceCapabilities.currentExtent.width == UINT32_MAX) {
+			// Wayland doesn't mark resized swapchains as out of date (it just
+			// stretches the old frame), so poll the window size manually.∏
+			if (gRenderer->surfaceCapabilities.currentExtent.width ==
+			    UINT32_MAX) {
 				int pw = 0, ph = 0;
-				if (SDL_GetWindowSizeInPixels(gRenderer->window, &pw, &ph) && pw > 0 && ph > 0 &&
-					((uint32_t)pw != gRenderer->surfaceWidth || (uint32_t)ph != gRenderer->surfaceHeight))
+				if (SDL_GetWindowSizeInPixels(gRenderer->window, &pw, &ph) &&
+				    pw > 0 && ph > 0 &&
+				    ((uint32_t)pw != gRenderer->surfaceWidth ||
+				     (uint32_t)ph != gRenderer->surfaceHeight))
 					gRenderer->resetSwapchain = true;
 			}
 
-			if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || gRenderer->resetSwapchain ||
-				queueRes == VK_ERROR_OUT_OF_DATE_KHR) {
+			if (result == VK_ERROR_OUT_OF_DATE_KHR ||
+			    result == VK_SUBOPTIMAL_KHR || gRenderer->resetSwapchain ||
+			    queueRes == VK_ERROR_OUT_OF_DATE_KHR) {
 				_vk2dRendererResetSwapchain();
-				gRenderer->resetSwapchain = false;
 				res = VK2D_RESET_SWAPCHAIN;
 			} else if (result < 0 || queueRes < 0) {
-                vk2dRaise(VK2D_STATUS_VULKAN_ERROR, "Failed to present frame, Vulkan error %i/%i.", queueRes, result);
+				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Failed to present frame, Vulkan error %i/%i.",
+				          queueRes, result);
 			}
 
-			gRenderer->currentFrame = (gRenderer->currentFrame + 1) % VK2D_MAX_FRAMES_IN_FLIGHT;
+			gRenderer->currentFrame =
+			    (gRenderer->currentFrame + 1) % VK2D_MAX_FRAMES_IN_FLIGHT;
 
 			// Calculate time
-			gRenderer->accumulatedTime += (((double) SDL_GetPerformanceCounter() - gRenderer->previousTime) /
-										   (double) SDL_GetPerformanceFrequency()) * 1000;
+			gRenderer->accumulatedTime +=
+			    (((double)SDL_GetPerformanceCounter() -
+				  gRenderer->previousTime) /
+				 (double)SDL_GetPerformanceFrequency()) *
+			    1000;
 			gRenderer->amountOfFrames++;
 			if (gRenderer->accumulatedTime >= 1000) {
-				gRenderer->frameTimeAverage = gRenderer->accumulatedTime / gRenderer->amountOfFrames;
+				gRenderer->frameTimeAverage =
+				    gRenderer->accumulatedTime / gRenderer->amountOfFrames;
 				gRenderer->accumulatedTime = 0;
 				gRenderer->amountOfFrames = 0;
 			}
@@ -734,43 +978,58 @@ VK2DLogicalDevice vk2dRendererGetDevice() {
 }
 
 void vk2dRendererSetTarget(VK2DTexture target) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
 		if (target != gRenderer->target) {
-            vk2dRendererFlushSpriteBatch();
+			vk2dRendererFlushSpriteBatch();
 
-			// In case the user attempts to switch targets from one texture to another
-			if (target != VK2D_TARGET_SCREEN && gRenderer->target != VK2D_TARGET_SCREEN) {
+			// In case the user attempts to switch targets from one texture to
+			// another
+			if (target != VK2D_TARGET_SCREEN &&
+			    gRenderer->target != VK2D_TARGET_SCREEN) {
 				vk2dRendererSetTarget(VK2D_TARGET_SCREEN);
 			}
 
 			// Dont let the user bind textures that are not targets
 			if (target != VK2D_TARGET_SCREEN && !vk2dTextureIsTarget(target)) {
-                vk2dLogWarn("Texture cannot be used as a target.");
+				vk2dLogWarn("Texture cannot be used as a target.");
 				return;
 			}
 
 			gRenderer->target = target;
 
 			// Figure out which render pass to use
-			VkRenderPass pass = target == VK2D_TARGET_SCREEN ? gRenderer->midFrameSwapRenderPass
-															 : gRenderer->externalTargetRenderPass;
+			VkRenderPass pass = target == VK2D_TARGET_SCREEN
+			                        ? gRenderer->midFrameSwapRenderPass
+			                        : gRenderer->externalTargetRenderPass;
 			VkFramebuffer framebuffer =
-					target == VK2D_TARGET_SCREEN ? gRenderer->framebuffers[gRenderer->scImageIndex] : target->fbo;
-			VkImage image = target == VK2D_TARGET_SCREEN ? gRenderer->swapchainImages[gRenderer->scImageIndex]
-														 : target->img->img;
+			    target == VK2D_TARGET_SCREEN
+			        ? gRenderer->framebuffers[gRenderer->scImageIndex]
+			        : target->fbo;
+			VkImage image =
+			    target == VK2D_TARGET_SCREEN
+			        ? gRenderer->swapchainImages[gRenderer->scImageIndex]
+			        : target->img->img;
 			VkDescriptorSet buffer =
-					target == VK2D_TARGET_SCREEN ? gRenderer->uboDescriptorSets[gRenderer->currentFrame]
-												 : target->uboSet;
+			    target == VK2D_TARGET_SCREEN
+			        ? gRenderer->uboDescriptorSets[gRenderer->currentFrame]
+			        : target->uboSet;
 
-			vkCmdEndRenderPass(gRenderer->commandBuffer[gRenderer->scImageIndex]);
+			vkCmdEndRenderPass(
+			    gRenderer->commandBuffer[gRenderer->scImageIndex]);
 
-			// Now we either have to transition the image layout depending on whats going in and whats poppin out
+			// Now we either have to transition the image layout depending on
+			// whats going in and whats poppin out
 			if (target == VK2D_TARGET_SCREEN)
-				_vk2dTransitionImageLayout(gRenderer->targetImage, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-										   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+				_vk2dTransitionImageLayout(
+				    gRenderer->targetImage,
+				    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+				    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 			else
-				_vk2dTransitionImageLayout(target->img->img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-										   VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+				_vk2dTransitionImageLayout(
+				    target->img->img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+				    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
 			// Assign new render targets
 			gRenderer->targetRenderPass = pass;
@@ -780,19 +1039,20 @@ void vk2dRendererSetTarget(VK2DTexture target) {
 
 			// Setup new render pass
 			VkRect2D rect = {0};
-			rect.extent.width = target == VK2D_TARGET_SCREEN ? gRenderer->surfaceWidth : target->img->width;
-			rect.extent.height = target == VK2D_TARGET_SCREEN ? gRenderer->surfaceHeight : target->img->height;
+			rect.extent.width = target == VK2D_TARGET_SCREEN
+			                        ? gRenderer->surfaceWidth
+			                        : target->img->width;
+			rect.extent.height = target == VK2D_TARGET_SCREEN
+			                         ? gRenderer->surfaceHeight
+			                         : target->img->height;
 			VkClearValue clear[2] = {0};
 			clear[1].depthStencil.depth = 1;
-			VkRenderPassBeginInfo renderPassBeginInfo = vk2dInitRenderPassBeginInfo(
-					pass,
-					framebuffer,
-					rect,
-					clear,
-					2);
+			VkRenderPassBeginInfo renderPassBeginInfo =
+			    vk2dInitRenderPassBeginInfo(pass, framebuffer, rect, clear, 2);
 
-			vkCmdBeginRenderPass(gRenderer->commandBuffer[gRenderer->scImageIndex], &renderPassBeginInfo,
-								 VK_SUBPASS_CONTENTS_INLINE);
+			vkCmdBeginRenderPass(
+			    gRenderer->commandBuffer[gRenderer->scImageIndex],
+			    &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
 
 			_vk2dRendererResetBoundPointers();
 		}
@@ -818,7 +1078,7 @@ void vk2dRendererGetColourMod(vec4 dst) {
 }
 
 void vk2dRendererSetBlendMode(VK2DBlendMode blendMode) {
-    vk2dRendererFlushSpriteBatch();
+	vk2dRendererFlushSpriteBatch();
 	if (vk2dRendererGetPointer() != NULL)
 		gRenderer->blendMode = blendMode;
 }
@@ -832,8 +1092,10 @@ VK2DBlendMode vk2dRendererGetBlendMode() {
 void vk2dRendererSetCamera(VK2DCameraSpec camera) {
 	if (vk2dRendererGetPointer() != NULL) {
 		gRenderer->cameras[VK2D_DEFAULT_CAMERA].spec = camera;
-		gRenderer->cameras[VK2D_DEFAULT_CAMERA].spec.wOnScreen = gRenderer->surfaceWidth;
-		gRenderer->cameras[VK2D_DEFAULT_CAMERA].spec.hOnScreen = gRenderer->surfaceHeight;
+		gRenderer->cameras[VK2D_DEFAULT_CAMERA].spec.wOnScreen =
+		    gRenderer->surfaceWidth;
+		gRenderer->cameras[VK2D_DEFAULT_CAMERA].spec.hOnScreen =
+		    gRenderer->surfaceHeight;
 		gRenderer->cameras[VK2D_DEFAULT_CAMERA].spec.xOnScreen = 0;
 		gRenderer->cameras[VK2D_DEFAULT_CAMERA].spec.yOnScreen = 0;
 	}
@@ -847,19 +1109,19 @@ VK2DCameraSpec vk2dRendererGetCamera() {
 }
 
 void vk2dRendererSetTextureCamera(bool useCameraOnTextures) {
-    vk2dRendererFlushSpriteBatch();
+	vk2dRendererFlushSpriteBatch();
 	if (vk2dRendererGetPointer() != NULL)
 		gRenderer->enableTextureCameraUBO = useCameraOnTextures;
 }
 
 void vk2dRendererLockCameras(VK2DCameraIndex cam) {
-    vk2dRendererFlushSpriteBatch();
+	vk2dRendererFlushSpriteBatch();
 	if (vk2dRendererGetPointer() != NULL)
 		gRenderer->cameraLocked = cam;
 }
 
 void vk2dRendererUnlockCameras() {
-    vk2dRendererFlushSpriteBatch();
+	vk2dRendererFlushSpriteBatch();
 	if (vk2dRendererGetPointer() != NULL)
 		gRenderer->cameraLocked = VK2D_INVALID_CAMERA;
 }
@@ -871,25 +1133,32 @@ double vk2dRendererGetAverageFrameTime() {
 }
 
 void vk2dRendererClear() {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
+		vk2dRendererFlushSpriteBatch();
 
-		VkDescriptorSet set = gRenderer->uboDescriptorSets[gRenderer->currentFrame];
-		_vk2dRendererDrawRaw(&set, 1, gRenderer->unitSquare, gRenderer->primFillPipe, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0,
-							 0, VK2D_INVALID_CAMERA);
+		VkDescriptorSet set =
+		    gRenderer->uboDescriptorSets[gRenderer->currentFrame];
+		_vk2dRendererDrawRaw(&set, 1, gRenderer->unitSquare,
+		                     gRenderer->primFillPipe, 0, 0, 1, 1, 0, 0, 0, 1, 0,
+		                     0, 0, 0, VK2D_INVALID_CAMERA);
 	}
 }
 
 void vk2dRendererEmpty() {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
+		vk2dRendererFlushSpriteBatch();
 
 		// Save old renderer state to revert back
 		VK2DBlendMode bm = vk2dRendererGetBlendMode();
 		vec4 c;
 		vk2dRendererGetColourMod(c);
 
-		// Set the render mode to be blend mode none, and the colour to be a flat 0
+		// Set the render mode to be blend mode none, and the colour to be a
+		// flat 0
 		const vec4 clearColour = {0, 0, 0, 0};
 		vk2dRendererSetColourMod(clearColour);
 		vk2dRendererSetBlendMode(VK2D_BLEND_MODE_NONE);
@@ -908,372 +1177,479 @@ VK2DRendererLimits vk2dRendererGetLimits() {
 	return l;
 }
 
-void vk2dRendererDrawRectangle(float x, float y, float w, float h, float r, float ox, float oy) {
+void vk2dRendererDrawRectangle(float x, float y, float w, float h, float r,
+                               float ox, float oy) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
-		vk2dRendererDrawPolygon(gRenderer->unitSquare, x, y, true, 1, w, h, r, ox / (w / 3), oy / (h / 3));
+		vk2dRendererFlushSpriteBatch();
+		vk2dRendererDrawPolygon(gRenderer->unitSquare, x, y, true, 1, w, h, r,
+		                        ox / (w / 3), oy / (h / 3));
 	}
 }
 
-void vk2dRendererDrawRectangleOutline(float x, float y, float w, float h, float r, float ox, float oy, float lineWidth) {
+void vk2dRendererDrawRectangleOutline(float x, float y, float w, float h,
+                                      float r, float ox, float oy,
+                                      float lineWidth) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
-		vk2dRendererDrawPolygon(gRenderer->unitSquareOutline, x, y, false, lineWidth, w, h, r, ox / (w / 3), oy / (h / 3));
+		vk2dRendererFlushSpriteBatch();
+		vk2dRendererDrawPolygon(gRenderer->unitSquareOutline, x, y, false,
+		                        lineWidth, w, h, r, ox / (w / 3), oy / (h / 3));
 	}
 }
 
 void vk2dRendererDrawCircle(float x, float y, float r) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
-		vk2dRendererDrawPolygon(gRenderer->unitCircle, x, y, true, 1, r * 2, r * 2, 0, 0, 0);
+		vk2dRendererFlushSpriteBatch();
+		vk2dRendererDrawPolygon(gRenderer->unitCircle, x, y, true, 1, r * 2,
+		                        r * 2, 0, 0, 0);
 	}
 }
 
 void vk2dRendererDrawCircleOutline(float x, float y, float r, float lineWidth) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
-		vk2dRendererDrawPolygon(gRenderer->unitCircleOutline, x, y, false, lineWidth, r * 2, r * 2, 0, 0, 0);
+		vk2dRendererFlushSpriteBatch();
+		vk2dRendererDrawPolygon(gRenderer->unitCircleOutline, x, y, false,
+		                        lineWidth, r * 2, r * 2, 0, 0, 0);
 	}
 }
 
 void vk2dRendererDrawLine(float x1, float y1, float x2, float y2) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
+		vk2dRendererFlushSpriteBatch();
 		float x = sqrtf(powf(y2 - y1, 2) + powf(x2 - x1, 2));
 		float r = atan2f(y2 - y1, x2 - x1);
-		vk2dRendererDrawPolygon(gRenderer->unitLine, x1, y1, false, 1, x, 1, r, 0, 0);
+		vk2dRendererDrawPolygon(gRenderer->unitLine, x1, y1, false, 1, x, 1, r,
+		                        0, 0);
 	}
 }
 
-void vk2dRendererDrawShader(VK2DShader shader, void *data, VK2DTexture tex, float x, float y, float xscale, float yscale, float rot, float originX, float originY, float xInTex, float yInTex, float texWidth, float texHeight) {
-    if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        if (shader != NULL) {
-            _vk2dRendererFlushBatchIfNeeded(shader->pipe);
+void vk2dRendererDrawShader(VK2DShader shader, void *data, VK2DTexture tex,
+                            float x, float y, float xscale, float yscale,
+                            float rot, float originX, float originY,
+                            float xInTex, float yInTex, float texWidth,
+                            float texHeight) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
+	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
+		if (shader != NULL) {
+			_vk2dRendererFlushBatchIfNeeded(shader->pipe);
 
-            VkDescriptorSet sets[4];
-            sets[1] = gRenderer->samplerSet;
-            sets[2] = gRenderer->texArrayDescriptorSet;
+			VkDescriptorSet sets[4];
+			sets[1] = gRenderer->samplerSet;
+			sets[2] = gRenderer->texArrayDescriptorSet;
 
-            // Create the data uniform
-            uint32_t setCount = 3;
-            if (shader->uniformSize != 0) {
-                sets[3] = vk2dDescConGetSet(gRenderer->descConShaders[gRenderer->currentFrame]);
-                VkBuffer buffer;
-                VkDeviceSize offset;
-                vk2dDescriptorBufferCopyData(gRenderer->descriptorBuffers[gRenderer->currentFrame], data, shader->uniformSize, &buffer, &offset);
-                VkDescriptorBufferInfo bufferInfo = {buffer,offset,shader->uniformSize};
-                VkWriteDescriptorSet write = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-                write.pBufferInfo = &bufferInfo;
-                write.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-                write.dstBinding = 3;
-                write.dstSet = sets[3];
-                write.descriptorCount = 1;
-                vkUpdateDescriptorSets(gRenderer->ld->dev, 1, &write, 0, VK_NULL_HANDLE);
-                setCount = 4;
-            }
+			// Create the data uniform
+			uint32_t setCount = 3;
+			if (shader->uniformSize != 0) {
+				sets[3] = vk2dDescConGetSet(
+				    gRenderer->descConShaders[gRenderer->currentFrame]);
+				VkBuffer buffer;
+				VkDeviceSize offset;
+				vk2dDescriptorBufferCopyData(
+				    gRenderer->descriptorBuffers[gRenderer->currentFrame], data,
+				    shader->uniformSize, &buffer, &offset);
+				VkDescriptorBufferInfo bufferInfo = {buffer, offset,
+				                                     shader->uniformSize};
+				VkWriteDescriptorSet write = {
+				    VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+				write.pBufferInfo = &bufferInfo;
+				write.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+				write.dstBinding = 3;
+				write.dstSet = sets[3];
+				write.descriptorCount = 1;
+				vkUpdateDescriptorSets(gRenderer->ld->dev, 1, &write, 0,
+				                       VK_NULL_HANDLE);
+				setCount = 4;
+			}
 
-            _vk2dRendererDrawShader(sets, setCount, tex, shader->pipe, x, y, xscale, yscale, rot, originX, originY, 1,
-                              xInTex,
-                              yInTex, texWidth, texHeight);
-        } else {
-            vk2dRaise(VK2D_STATUS_BAD_ASSET, "Shader does not exist.");
-        }
-    }
+			_vk2dRendererDrawShader(sets, setCount, tex, shader->pipe, x, y,
+			                        xscale, yscale, rot, originX, originY, 1,
+			                        xInTex, yInTex, texWidth, texHeight);
+		} else {
+			vk2dRaise(VK2D_STATUS_BAD_ASSET, "Shader does not exist.");
+		}
+	}
 }
 
 void vk2dRendererAddBatch(VK2DDrawCommand *commands, uint32_t count) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        const VK2DPipeline pipe = gRenderer->instancedPipe;
-        for (int i = 0; i < count; i++) {
-            _vk2dRendererFlushBatchIfNeeded(pipe);
-            _vk2dRendererAddDrawCommand(&commands[i]);
-        }
+		const VK2DPipeline pipe = gRenderer->instancedPipe;
+		for (int i = 0; i < count; i++) {
+			_vk2dRendererFlushBatchIfNeeded(pipe);
+			_vk2dRendererAddDrawCommand(&commands[i]);
+		}
 	}
 }
 
-void vk2dRendererDrawTexture(VK2DTexture tex, float x, float y, float xscale, float yscale, float rot, float originX, float originY, float xInTex, float yInTex, float texWidth, float texHeight) {
+void vk2dRendererDrawTexture(VK2DTexture tex, float x, float y, float xscale,
+                             float yscale, float rot, float originX,
+                             float originY, float xInTex, float yInTex,
+                             float texWidth, float texHeight) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
 		if (tex != NULL) {
-		    // Flush sprite batch if this is a pipeline change or commands at limit
-		    const VK2DPipeline pipe = gRenderer->instancedPipe;
-            _vk2dRendererFlushBatchIfNeeded(pipe);
+			// Flush sprite batch if this is a pipeline change or commands at
+			// limit
+			const VK2DPipeline pipe = gRenderer->instancedPipe;
+			_vk2dRendererFlushBatchIfNeeded(pipe);
 
-		    VK2DDrawCommand command;
-		    command.textureIndex = vk2dTextureGetID(tex);
-            command.texturePos[0] = xInTex;
-            command.texturePos[1] = yInTex;
-            command.texturePos[2] = texWidth;
-            command.texturePos[3] = texHeight;
-            command.rotation = rot;
-            command.colour[0] = gRenderer->colourBlend[0];
-            command.colour[1] = gRenderer->colourBlend[1];
-            command.colour[2] = gRenderer->colourBlend[2];
-            command.colour[3] = gRenderer->colourBlend[3];
-            command.origin[0] = originX;
-            command.origin[1] = originY;
-            command.scale[0] = xscale;
-            command.scale[1] = yscale;
-            command.pos[0] = x;
-            command.pos[1] = y;
-            _vk2dRendererAddDrawCommand(&command);
+			VK2DDrawCommand command;
+			command.textureIndex = vk2dTextureGetID(tex);
+			command.texturePos[0] = xInTex;
+			command.texturePos[1] = yInTex;
+			command.texturePos[2] = texWidth;
+			command.texturePos[3] = texHeight;
+			command.rotation = rot;
+			command.colour[0] = gRenderer->colourBlend[0];
+			command.colour[1] = gRenderer->colourBlend[1];
+			command.colour[2] = gRenderer->colourBlend[2];
+			command.colour[3] = gRenderer->colourBlend[3];
+			command.origin[0] = originX;
+			command.origin[1] = originY;
+			command.scale[0] = xscale;
+			command.scale[1] = yscale;
+			command.pos[0] = x;
+			command.pos[1] = y;
+			_vk2dRendererAddDrawCommand(&command);
 		} else {
-            vk2dRaise(VK2D_STATUS_BAD_ASSET, "Texture does not exist.");
+			vk2dRaise(VK2D_STATUS_BAD_ASSET, "Texture does not exist.");
 		}
 	}
 }
 
-void vk2dRendererDrawPolygon(VK2DPolygon polygon, float x, float y, bool filled, float lineWidth, float xscale, float yscale, float rot, float originX, float originY) {
+void vk2dRendererDrawPolygon(VK2DPolygon polygon, float x, float y, bool filled,
+                             float lineWidth, float xscale, float yscale,
+                             float rot, float originX, float originY) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
+		vk2dRendererFlushSpriteBatch();
 
-        if (polygon != NULL) {
+		if (polygon != NULL) {
 			VkDescriptorSet set;
-			_vk2dRendererDraw(&set, 1, polygon, filled ? gRenderer->primFillPipe : gRenderer->primLinePipe, x, y,
-							  xscale,
-							  yscale, rot, originX, originY, lineWidth, 0, 0, 0, 0);
+			_vk2dRendererDraw(&set, 1, polygon,
+			                  filled ? gRenderer->primFillPipe
+			                         : gRenderer->primLinePipe,
+			                  x, y, xscale, yscale, rot, originX, originY,
+			                  lineWidth, 0, 0, 0, 0);
 		} else {
-            vk2dRaise(VK2D_STATUS_BAD_ASSET, "Polygon does not exist.");
+			vk2dRaise(VK2D_STATUS_BAD_ASSET, "Polygon does not exist.");
 		}
 	}
 }
 
-void vk2dRendererDrawGeometry(VK2DVertexColour *vertices, int count, float x, float y, bool filled, float lineWidth, float xscale, float yscale, float rot, float originX, float originY) {
-    if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        if (vertices != NULL && count > 0) {
-            vk2dRendererFlushSpriteBatch();
+void vk2dRendererDrawGeometry(VK2DVertexColour *vertices, int count, float x,
+                              float y, bool filled, float lineWidth,
+                              float xscale, float yscale, float rot,
+                              float originX, float originY) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
+	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
+		if (vertices != NULL && count > 0) {
+			vk2dRendererFlushSpriteBatch();
 
-            if (count <= gRenderer->limits.maxGeometryVertices) {
-                // Copy vertex data to the current descriptor buffer
-                VkBuffer buffer;
-                VkDeviceSize offset;
-                vk2dDescriptorBufferCopyData(gRenderer->descriptorBuffers[gRenderer->currentFrame], vertices,
-                                             count * sizeof(VK2DVertexColour), &buffer, &offset);
-                struct VK2DBuffer_t buf;
-                buf.buf = buffer;
-                buf.offset = offset;
-                struct VK2DPolygon_t poly;
-                poly.vertexCount = count;
-                poly.vertices = &buf;
-                poly.type = VK2D_VERTEX_TYPE_SHAPE;
-                VkDescriptorSet set;
-                _vk2dRendererDraw(&set, 1, &poly, filled ? gRenderer->primFillPipe : gRenderer->primLinePipe, x, y,
-                                  xscale,
-                                  yscale, rot, originX, originY, lineWidth, 0, 0, 0, 0);
-                _vk2dRendererResetBoundPointers();
-            }
-        } else {
-            vk2dRaise(VK2D_STATUS_BAD_ASSET, "Vertices does not exist.");
-        }
-    }
+			if (count <= gRenderer->limits.maxGeometryVertices) {
+				// Copy vertex data to the current descriptor buffer
+				VkBuffer buffer;
+				VkDeviceSize offset;
+				vk2dDescriptorBufferCopyData(
+				    gRenderer->descriptorBuffers[gRenderer->currentFrame],
+				    vertices, count * sizeof(VK2DVertexColour), &buffer,
+				    &offset);
+				struct VK2DBuffer_t buf;
+				buf.buf = buffer;
+				buf.offset = offset;
+				struct VK2DPolygon_t poly;
+				poly.vertexCount = count;
+				poly.vertices = &buf;
+				poly.type = VK2D_VERTEX_TYPE_SHAPE;
+				VkDescriptorSet set;
+				_vk2dRendererDraw(&set, 1, &poly,
+				                  filled ? gRenderer->primFillPipe
+				                         : gRenderer->primLinePipe,
+				                  x, y, xscale, yscale, rot, originX, originY,
+				                  lineWidth, 0, 0, 0, 0);
+				_vk2dRendererResetBoundPointers();
+			}
+		} else {
+			vk2dRaise(VK2D_STATUS_BAD_ASSET, "Vertices does not exist.");
+		}
+	}
 }
 
-void vk2dRendererDrawShadows(VK2DShadowEnvironment shadowEnvironment, vec4 colour, vec2 lightSource) {
-    if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
-        vk2dRendererFlushSpriteBatch();
+void vk2dRendererDrawShadows(VK2DShadowEnvironment shadowEnvironment,
+                             vec4 colour, vec2 lightSource) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
+	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
+		vk2dRendererFlushSpriteBatch();
 
-        if (shadowEnvironment != NULL && shadowEnvironment->vbo != NULL) {
-            _vk2dRendererDrawShadows(shadowEnvironment, colour, lightSource);
-            _vk2dRendererResetBoundPointers();
-        } else {
-            vk2dRaise(VK2D_STATUS_BAD_ASSET, "Shadow environment not prepared.");
-        }
-    }
+		if (shadowEnvironment != NULL && shadowEnvironment->vbo != NULL) {
+			_vk2dRendererDrawShadows(shadowEnvironment, colour, lightSource);
+			_vk2dRendererResetBoundPointers();
+		} else {
+			vk2dRaise(VK2D_STATUS_BAD_ASSET,
+			          "Shadow environment not prepared.");
+		}
+	}
 }
 
-void vk2dRendererDrawModel(VK2DModel model, float x, float y, float z, float xscale, float yscale, float zscale, float rot, vec3 axis, float originX, float originY, float originZ) {
+void vk2dRendererDrawModel(VK2DModel model, float x, float y, float z,
+                           float xscale, float yscale, float zscale, float rot,
+                           vec3 axis, float originX, float originY,
+                           float originZ) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
 		if (model != NULL) {
-            vk2dRendererFlushSpriteBatch();
+			vk2dRendererFlushSpriteBatch();
 
 			VkDescriptorSet sets[3];
 			sets[1] = gRenderer->modelSamplerSet;
 			sets[2] = gRenderer->texArrayDescriptorSet;
-			_vk2dRendererDraw3D(sets, 3, model, gRenderer->modelPipe, x, y, z, xscale, yscale, zscale, rot, axis, originX,
-								originY, originZ, 1);
+			_vk2dRendererDraw3D(sets, 3, model, gRenderer->modelPipe, x, y, z,
+			                    xscale, yscale, zscale, rot, axis, originX,
+			                    originY, originZ, 1);
 		} else {
-            vk2dRaise(VK2D_STATUS_BAD_ASSET, "Model does not exist.");
+			vk2dRaise(VK2D_STATUS_BAD_ASSET, "Model does not exist.");
 		}
 	}
 }
 
-void vk2dRendererDrawWireframe(VK2DModel model, float x, float y, float z, float xscale, float yscale, float zscale, float rot, vec3 axis, float originX, float originY, float originZ, float lineWidth) {
+void vk2dRendererDrawWireframe(VK2DModel model, float x, float y, float z,
+                               float xscale, float yscale, float zscale,
+                               float rot, vec3 axis, float originX,
+                               float originY, float originZ, float lineWidth) {
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
 		if (model != NULL) {
-		    vk2dRendererFlushSpriteBatch();
+			vk2dRendererFlushSpriteBatch();
 
 			VkDescriptorSet sets[3];
 			sets[1] = gRenderer->modelSamplerSet;
 			sets[2] = model->tex->img->set;
-			_vk2dRendererDraw3D(sets, 3, model, gRenderer->wireframePipe, x, y, z, xscale, yscale, zscale, rot, axis, originX,
-								originY, originZ, lineWidth);
+			_vk2dRendererDraw3D(sets, 3, model, gRenderer->wireframePipe, x, y,
+			                    z, xscale, yscale, zscale, rot, axis, originX,
+			                    originY, originZ, lineWidth);
 		} else {
-            vk2dRaise(VK2D_STATUS_BAD_ASSET, "Model does not exist.");
+			vk2dRaise(VK2D_STATUS_BAD_ASSET, "Model does not exist.");
 		}
 	}
 }
 
 static void _vk2dRendererFlushPerCamera(VkCommandBuffer buf, int cameraIndex) {
-    // Viewport/scissor
-    const int cam = cameraIndex; // TODO: Fix this
-    VK2DInstancedPushBuffer push = {
-            .cameraIndex = cameraIndex
-    };
-    VkRect2D scissor;
-    VkViewport viewport;
-    if (gRenderer->target == NULL) {
-        viewport.x = gRenderer->cameras[cam].spec.xOnScreen;
-        viewport.y = gRenderer->cameras[cam].spec.yOnScreen;
-        viewport.width = gRenderer->cameras[cam].spec.wOnScreen;
-        viewport.height = gRenderer->cameras[cam].spec.hOnScreen;
-        viewport.minDepth = 0;
-        viewport.maxDepth = 1;
-        scissor.extent.width = gRenderer->cameras[cam].spec.wOnScreen;
-        scissor.extent.height = gRenderer->cameras[cam].spec.hOnScreen;
-        scissor.offset.x = gRenderer->cameras[cam].spec.xOnScreen;
-        scissor.offset.y = gRenderer->cameras[cam].spec.yOnScreen;
-    } else {
-        viewport.x = 0;
-        viewport.y = 0;
-        viewport.width = gRenderer->target->img->width;
-        viewport.height = gRenderer->target->img->height;
-        viewport.minDepth = 0;
-        viewport.maxDepth = 1;
-        scissor.extent.width = gRenderer->target->img->width;
-        scissor.extent.height = gRenderer->target->img->height;
-        scissor.offset.x = 0;
-        scissor.offset.y = 0;
-    }
-    vkCmdSetViewport(buf, 0, 1, &viewport);
-    vkCmdSetScissor(buf, 0, 1, &scissor);
-    vkCmdPushConstants(buf, gRenderer->currentBatchPipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(struct VK2DInstancedPushBuffer), &push);
-    vkCmdDraw(buf, 6 * gRenderer->drawCommandCount, 1, 0, 0);
+	// Viewport/scissor
+	const int cam = cameraIndex; // TODO: Fix this
+	VK2DInstancedPushBuffer push = {.cameraIndex = cameraIndex};
+	VkRect2D scissor;
+	VkViewport viewport;
+	if (gRenderer->target == NULL) {
+		viewport.x = gRenderer->cameras[cam].spec.xOnScreen;
+		viewport.y = gRenderer->cameras[cam].spec.yOnScreen;
+		viewport.width = gRenderer->cameras[cam].spec.wOnScreen;
+		viewport.height = gRenderer->cameras[cam].spec.hOnScreen;
+		viewport.minDepth = 0;
+		viewport.maxDepth = 1;
+		scissor.extent.width = gRenderer->cameras[cam].spec.wOnScreen;
+		scissor.extent.height = gRenderer->cameras[cam].spec.hOnScreen;
+		scissor.offset.x = gRenderer->cameras[cam].spec.xOnScreen;
+		scissor.offset.y = gRenderer->cameras[cam].spec.yOnScreen;
+	} else {
+		viewport.x = 0;
+		viewport.y = 0;
+		viewport.width = gRenderer->target->img->width;
+		viewport.height = gRenderer->target->img->height;
+		viewport.minDepth = 0;
+		viewport.maxDepth = 1;
+		scissor.extent.width = gRenderer->target->img->width;
+		scissor.extent.height = gRenderer->target->img->height;
+		scissor.offset.x = 0;
+		scissor.offset.y = 0;
+	}
+	vkCmdSetViewport(buf, 0, 1, &viewport);
+	vkCmdSetScissor(buf, 0, 1, &scissor);
+	vkCmdPushConstants(buf, gRenderer->currentBatchPipeline->layout,
+	                   VK_SHADER_STAGE_VERTEX_BIT, 0,
+	                   sizeof(struct VK2DInstancedPushBuffer), &push);
+	vkCmdDraw(buf, 6 * gRenderer->drawCommandCount, 1, 0, 0);
 }
 
 void vk2dRendererFlushSpriteBatch() {
-    // This function does several things
-    //  1. Copies the current sprite batch to the descriptor buffer
-    //  2. Reserves space on the descriptor buffer for the compute output
-    //  3. Dispatch the compute shader on the compute command buffer
-    //  4. Send out the draw command that uses the soon-to-be-filled compute output as vertex input
-    if (gRenderer->currentBatchPipeline != NULL && gRenderer->drawCommandCount > 0) {
-        // Copy the draw commands into a buffer
-        VkBuffer drawCommands, drawInstances;
-        VkDeviceSize drawCommandsOffset, drawInstancesOffset;
-        vk2dDescriptorBufferCopyData(
-                gRenderer->descriptorBuffers[gRenderer->currentFrame],
-                gRenderer->drawCommands,
-                gRenderer->drawCommandCount * sizeof(struct VK2DDrawCommand),
-                &drawCommands,
-                &drawCommandsOffset
-        );
+	if (gRenderer == NULL || !gRenderer->procedStartFrame || vk2dStatusFatal())
+		return;
+	// This function does several things
+	//  1. Copies the current sprite batch to the descriptor buffer
+	//  2. Reserves space on the descriptor buffer for the compute output
+	//  3. Dispatch the compute shader on the compute command buffer
+	//  4. Send out the draw command that uses the soon-to-be-filled compute
+	//  output as vertex input
+	if (gRenderer->currentBatchPipeline != NULL &&
+	    gRenderer->drawCommandCount > 0) {
+		// Copy the draw commands into a buffer
+		VkBuffer drawCommands, drawInstances;
+		VkDeviceSize drawCommandsOffset, drawInstancesOffset;
+		vk2dDescriptorBufferCopyData(
+		    gRenderer->descriptorBuffers[gRenderer->currentFrame],
+		    gRenderer->drawCommands,
+		    gRenderer->drawCommandCount * sizeof(struct VK2DDrawCommand),
+		    &drawCommands, &drawCommandsOffset);
 
-        // Reserve space for the draw instances
-        vk2dDescriptorBufferReserveSpace(
-                gRenderer->descriptorBuffers[gRenderer->currentFrame],
-                gRenderer->drawCommandCount * sizeof(VK2DDrawInstance),
-                &drawInstances,
-                &drawInstancesOffset
-        );
+		// Reserve space for the draw instances
+		vk2dDescriptorBufferReserveSpace(
+		    gRenderer->descriptorBuffers[gRenderer->currentFrame],
+		    gRenderer->drawCommandCount * sizeof(VK2DDrawInstance),
+		    &drawInstances, &drawInstancesOffset);
 
-        // Create descriptor sets
-        const uint32_t drawCount = gRenderer->drawCommandCount;
-        VkDescriptorSet descriptorSet = vk2dDescConGetSet(gRenderer->descConCompute[gRenderer->currentFrame]);
-        VkDescriptorSet vertexShaderSBOSet = vk2dDescConGetSet(gRenderer->descConSBO[gRenderer->currentFrame]);
-        VkDescriptorBufferInfo bufferInfos[2] = {
-                {
-                        .buffer = drawCommands,
-                        .offset = drawCommandsOffset,
-                        .range = drawCount * sizeof(struct VK2DDrawCommand)
-                },
-                {
-                        .buffer = drawInstances,
-                        .offset = drawInstancesOffset,
-                        .range = drawCount * sizeof(struct VK2DDrawInstance)
-                }
-        };
-        VkWriteDescriptorSet writes[] = {{
-                    .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-                    .dstSet = descriptorSet,
-                    .dstBinding = 0,
-                    .descriptorCount = 2,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                    .pBufferInfo = bufferInfos
-            },
-            {
-                    .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-                    .dstSet = vertexShaderSBOSet,
-                    .dstBinding = 3,
-                    .descriptorCount = 1,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                    .pBufferInfo = &bufferInfos[1]
-            }
-        };
-        vkUpdateDescriptorSets(gRenderer->ld->dev, 2, writes, 0, VK_NULL_HANDLE);
+		if (drawCommands == VK_NULL_HANDLE || drawInstances == VK_NULL_HANDLE)
+			return;
 
-        // Queue compute dispatches to the compute command buffer, synchronization will be recorded at the end of the frame
-        VkCommandBuffer computeBuf = gRenderer->computeCommandBuffer[gRenderer->scImageIndex];
-        VK2DComputePushBuffer push = { .drawCount = drawCount };
-        vkCmdPushConstants(computeBuf, gRenderer->spriteBatchPipe->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(VK2DComputePushBuffer), &push);
-        vkCmdBindDescriptorSets(computeBuf, VK_PIPELINE_BIND_POINT_COMPUTE, gRenderer->spriteBatchPipe->layout, 0, 1, &descriptorSet, 0, VK_NULL_HANDLE);
-        vkCmdDispatch(computeBuf, (drawCount / 64) + 1, 1, 1);
+		// Create descriptor sets
+		const uint32_t drawCount = gRenderer->drawCommandCount;
+		VkDescriptorSet descriptorSet = vk2dDescConGetSet(
+		    gRenderer->descConCompute[gRenderer->currentFrame]);
+		VkDescriptorSet vertexShaderSBOSet =
+		    vk2dDescConGetSet(gRenderer->descConSBO[gRenderer->currentFrame]);
+		if (descriptorSet == VK_NULL_HANDLE ||
+		    vertexShaderSBOSet == VK_NULL_HANDLE)
+			return;
+		VkDescriptorBufferInfo bufferInfos[2] = {
+		    {.buffer = drawCommands,
+			 .offset = drawCommandsOffset,
+			 .range = drawCount * sizeof(struct VK2DDrawCommand)},
+		    {.buffer = drawInstances,
+			 .offset = drawInstancesOffset,
+			 .range = drawCount * sizeof(struct VK2DDrawInstance)}};
+		VkWriteDescriptorSet writes[] = {
+		    {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+			 .dstSet = descriptorSet,
+			 .dstBinding = 0,
+			 .descriptorCount = 2,
+			 .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+			 .pBufferInfo = bufferInfos},
+		    {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+			 .dstSet = vertexShaderSBOSet,
+			 .dstBinding = 3,
+			 .descriptorCount = 1,
+			 .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+			 .pBufferInfo = &bufferInfos[1]}};
+		vkUpdateDescriptorSets(gRenderer->ld->dev, 2, writes, 0,
+		                       VK_NULL_HANDLE);
 
-        // Dispatch compute and draw command
-        VkCommandBuffer buf = gRenderer->commandBuffer[gRenderer->scImageIndex];
-        _vk2dRendererResetBoundPointers();
-        vkCmdBindPipeline(buf, VK_PIPELINE_BIND_POINT_GRAPHICS, vk2dPipelineGetPipe(gRenderer->instancedPipe, gRenderer->blendMode));
-        VkDescriptorSet sets[] = {
-            gRenderer->target != NULL && !gRenderer->enableTextureCameraUBO ? gRenderer->targetUBOSet : gRenderer->uboDescriptorSets[gRenderer->currentFrame],
-            gRenderer->samplerSet,
-            gRenderer->texArrayDescriptorSet,
-            vertexShaderSBOSet
-        };
-        // These things are the same across every camera, so they are only bound once
-        vkCmdBindDescriptorSets(buf, VK_PIPELINE_BIND_POINT_GRAPHICS, gRenderer->instancedPipe->layout, 0, 4, sets, 0, VK_NULL_HANDLE);
-        vkCmdSetLineWidth(buf, 1);
+		// Queue compute dispatches to the compute command buffer,
+		// synchronization will be recorded at the end of the frame
+		VkCommandBuffer computeBuf =
+		    gRenderer->computeCommandBuffer[gRenderer->scImageIndex];
+		VK2DComputePushBuffer push = {.drawCount = drawCount};
+		vkCmdPushConstants(computeBuf, gRenderer->spriteBatchPipe->layout,
+		                   VK_SHADER_STAGE_COMPUTE_BIT, 0,
+		                   sizeof(VK2DComputePushBuffer), &push);
+		vkCmdBindDescriptorSets(computeBuf, VK_PIPELINE_BIND_POINT_COMPUTE,
+		                        gRenderer->spriteBatchPipe->layout, 0, 1,
+		                        &descriptorSet, 0, VK_NULL_HANDLE);
+		vkCmdDispatch(computeBuf, (drawCount + 63) / 64, 1, 1);
 
-        // Draw once per camera
-        if (gRenderer->target != VK2D_TARGET_SCREEN && !gRenderer->enableTextureCameraUBO) {
-            _vk2dRendererFlushPerCamera(buf, 0);
-        } else {
-            // Only render to 2D cameras
-            for (int i = 0; i < VK2D_MAX_CAMERAS; i++) {
-                if (gRenderer->cameras[i].state == VK2D_CAMERA_STATE_NORMAL && gRenderer->cameras[i].spec.type == VK2D_CAMERA_TYPE_DEFAULT && (i == gRenderer->cameraLocked || gRenderer->cameraLocked == VK2D_INVALID_CAMERA)) {
-                    _vk2dRendererFlushPerCamera(buf, i);
-                }
-            }
-        }
+		// Dispatch compute and draw command
+		VkCommandBuffer buf = gRenderer->commandBuffer[gRenderer->scImageIndex];
+		_vk2dRendererResetBoundPointers();
+		vkCmdBindPipeline(buf, VK_PIPELINE_BIND_POINT_GRAPHICS,
+		                  vk2dPipelineGetPipe(gRenderer->instancedPipe,
+		                                      gRenderer->blendMode));
+		VkDescriptorSet sets[] = {
+		    gRenderer->target != NULL && !gRenderer->enableTextureCameraUBO
+		        ? gRenderer->targetUBOSet
+		        : gRenderer->uboDescriptorSets[gRenderer->currentFrame],
+		    gRenderer->samplerSet, gRenderer->texArrayDescriptorSet,
+		    vertexShaderSBOSet};
+		// These things are the same across every camera, so they are only bound
+		// once
+		vkCmdBindDescriptorSets(buf, VK_PIPELINE_BIND_POINT_GRAPHICS,
+		                        gRenderer->instancedPipe->layout, 0, 4, sets, 0,
+		                        VK_NULL_HANDLE);
+		vkCmdSetLineWidth(buf, 1);
 
-        // Reset the current batch
-        gRenderer->drawCommandCount = 0;
-        gRenderer->currentBatchPipeline = NULL;
-        gRenderer->currentBatchPipelineID = VK2D_PIPELINE_ID_NONE;
-    }
+		// Draw once per camera
+		if (gRenderer->target != VK2D_TARGET_SCREEN &&
+		    !gRenderer->enableTextureCameraUBO) {
+			_vk2dRendererFlushPerCamera(buf, 0);
+		} else {
+			// Only render to 2D cameras
+			for (int i = 0; i < VK2D_MAX_CAMERAS; i++) {
+				if (gRenderer->cameras[i].state == VK2D_CAMERA_STATE_NORMAL &&
+				    gRenderer->cameras[i].spec.type ==
+				        VK2D_CAMERA_TYPE_DEFAULT &&
+				    (i == gRenderer->cameraLocked ||
+				     gRenderer->cameraLocked == VK2D_INVALID_CAMERA)) {
+					_vk2dRendererFlushPerCamera(buf, i);
+				}
+			}
+		}
+
+		// Reset the current batch
+		gRenderer->drawCommandCount = 0;
+		gRenderer->currentBatchPipeline = NULL;
+		gRenderer->currentBatchPipelineID = VK2D_PIPELINE_ID_NONE;
+	}
 }
 
 static inline float _getHexValue(char c) {
 	switch (c) {
-		case '1': return 1;
-		case '2': return 2;
-		case '3': return 3;
-		case '4': return 4;
-		case '5': return 5;
-		case '6': return 6;
-		case '7': return 7;
-		case '8': return 8;
-		case '9': return 9;
-		case 'A': return 10;
-		case 'B': return 11;
-		case 'C': return 12;
-		case 'D': return 13;
-		case 'E': return 14;
-		case 'F': return 15;
-		case 'a': return 10;
-		case 'b': return 11;
-		case 'c': return 12;
-		case 'd': return 13;
-		case 'e': return 14;
-		case 'f': return 15;
-		default: return 0;
+	case '1':
+		return 1;
+	case '2':
+		return 2;
+	case '3':
+		return 3;
+	case '4':
+		return 4;
+	case '5':
+		return 5;
+	case '6':
+		return 6;
+	case '7':
+		return 7;
+	case '8':
+		return 8;
+	case '9':
+		return 9;
+	case 'A':
+		return 10;
+	case 'B':
+		return 11;
+	case 'C':
+		return 12;
+	case 'D':
+		return 13;
+	case 'E':
+		return 14;
+	case 'F':
+		return 15;
+	case 'a':
+		return 10;
+	case 'b':
+		return 11;
+	case 'c':
+		return 12;
+	case 'd':
+		return 13;
+	case 'e':
+		return 14;
+	case 'f':
+		return 15;
+	default:
+		return 0;
 	}
 }
 
@@ -1289,9 +1665,9 @@ void vk2dColourHex(vec4 dst, const char *hex) {
 }
 
 void vk2dColourInt(vec4 dst, uint32_t colour) {
-	dst[0] = (float)((colour>>24) & 0xFF) / 255.0f;
-	dst[1] = (float)((colour>>16) & 0xFF) / 255.0f;
-	dst[2] = (float)((colour>>8) & 0xFF) / 255.0f;
+	dst[0] = (float)((colour >> 24) & 0xFF) / 255.0f;
+	dst[1] = (float)((colour >> 16) & 0xFF) / 255.0f;
+	dst[2] = (float)((colour >> 8) & 0xFF) / 255.0f;
 	dst[3] = (float)((colour) & 0xFF) / 255.0f;
 }
 

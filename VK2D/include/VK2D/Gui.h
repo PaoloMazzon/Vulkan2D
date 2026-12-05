@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "VK2D/nuklear_defs.h"
 #include "VK2D/Structs.h"
+#include "VK2D/nuklear_defs.h"
 
 #ifdef __cplusplus
 extern "C" {
