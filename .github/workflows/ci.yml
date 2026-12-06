@@ -25,10 +25,13 @@ jobs:
       - name: Submodules
         run: git submodule update --init --depth 1 extern/SDL extern/VulkanMemoryAllocator
 
+      # Same packages as the Linux build job; libvulkan-dev provides the loader the SDK tarball lacks.
       - name: Packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build pkg-config libx11-dev libxext-dev libwayland-dev libxkbcommon-dev
+          sudo apt-get install -y ninja-build pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev wayland-protocols libegl-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev libvulkan-dev
           curl -sSfL https://apt.llvm.org/llvm.sh -o llvm.sh
           sudo bash llvm.sh "$LLVM_VERSION"
           sudo apt-get install -y "clang-format-$LLVM_VERSION" "clang-tidy-$LLVM_VERSION"
@@ -47,9 +50,15 @@ jobs:
           curl -sSfL "https://sdk.lunarg.com/sdk/download/$VULKAN_VERSION/linux/vulkansdk-linux-x86_64-$VULKAN_VERSION.tar.xz" \
             | tar -xJ -C ~/vulkansdk
 
+      - name: Point at Vulkan SDK
+        run: |
+          sdk=~/vulkansdk/$VULKAN_VERSION/x86_64
+          echo "VULKAN_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$sdk/lib" >> "$GITHUB_ENV"
+
       - name: Configure (compile database only)
         run: >
-          VULKAN_SDK=~/vulkansdk/$VULKAN_VERSION/x86_64
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           -DCMAKE_C_COMPILER=clang-$LLVM_VERSION -DCMAKE_CXX_COMPILER=clang++-$LLVM_VERSION
           -DVK2D_DISABLE_SHADERS=ON
