@@ -1,0 +1,6 @@
+[Tue Dec 8 02:17:48 2026] [error]   Ran out of space for more textures.
+[Tue Dec 8 02:17:53 2026] [error]   File "renderer-test-missing-file.slang" was unable to be opened.
+
+[Tue Dec 8 02:18:03 2026] [error]   Ran out of space for more textures.
+[Tue Dec 8 02:18:08 2026] [error]   File "renderer-test-missing-file.slang" was unable to be opened.
+
