@@ -104,23 +104,26 @@ $(function(){initNavTree('Model_8h_source.html','',''); });
 <div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span> </div>
 <div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="preprocessor">#include &quot;<a class="code" href="Structs_8h.html">VK2D/Structs.h</a>&quot;</span></div>
 <div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span></div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno"><a class="line" href="Model_8h.html#a2aac687a0278a885c9912f2a8616dffd">   20</a></span>VK2DModel <a class="code hl_function" href="Model_8h.html#a2aac687a0278a885c9912f2a8616dffd">vk2dModelCreate</a>(<span class="keyword">const</span> <a class="code hl_struct" href="structVK2DVertex3D.html">VK2DVertex3D</a> *vertices, uint32_t vertexCount, <span class="keyword">const</span> uint16_t *indices, uint32_t indexCount, VK2DTexture tex);</div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span></div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno"><a class="line" href="Model_8h.html#a9910e616e7d9eb4333026346cc291889">   28</a></span>VK2DModel <a class="code hl_function" href="Model_8h.html#a9910e616e7d9eb4333026346cc291889">vk2dModelFrom</a>(<span class="keyword">const</span> <span class="keywordtype">void</span> *objFile, uint32_t objFileSize, VK2DTexture texture);</div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span></div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno"><a class="line" href="Model_8h.html#ae2f20393781eec2011936b9c64d78591">   35</a></span>VK2DModel <a class="code hl_function" href="Model_8h.html#ae2f20393781eec2011936b9c64d78591">vk2dModelLoad</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *objFile, VK2DTexture texture);</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span></div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno"><a class="line" href="Model_8h.html#a246f17316ed982063f18b962b5bcc4ca">   39</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="Model_8h.html#a246f17316ed982063f18b962b5bcc4ca">vk2dModelFree</a>(VK2DModel model);</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span> </div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="preprocessor">#ifdef __cplusplus</span></div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>}</div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="preprocessor">#endif</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno"><a class="line" href="Model_8h.html#a2aac687a0278a885c9912f2a8616dffd">   20</a></span>VK2DModel <a class="code hl_function" href="Model_8h.html#a2aac687a0278a885c9912f2a8616dffd">vk2dModelCreate</a>(<span class="keyword">const</span> <a class="code hl_struct" href="structVK2DVertex3D.html">VK2DVertex3D</a> *vertices, uint32_t vertexCount,</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>                          <span class="keyword">const</span> uint16_t *indices, uint32_t indexCount,</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>                          VK2DTexture tex);</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno"><a class="line" href="Model_8h.html#a9910e616e7d9eb4333026346cc291889">   31</a></span>VK2DModel <a class="code hl_function" href="Model_8h.html#a9910e616e7d9eb4333026346cc291889">vk2dModelFrom</a>(<span class="keyword">const</span> <span class="keywordtype">void</span> *objFile, uint32_t objFileSize,</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>                        VK2DTexture texture);</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno"><a class="line" href="Model_8h.html#ae2f20393781eec2011936b9c64d78591">   40</a></span>VK2DModel <a class="code hl_function" href="Model_8h.html#ae2f20393781eec2011936b9c64d78591">vk2dModelLoad</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *objFile, VK2DTexture texture);</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno"><a class="line" href="Model_8h.html#a246f17316ed982063f18b962b5bcc4ca">   44</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="Model_8h.html#a246f17316ed982063f18b962b5bcc4ca">vk2dModelFree</a>(VK2DModel model);</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span> </div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="preprocessor">#ifdef __cplusplus</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>}</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="preprocessor">#endif</span></div>
 <div class="ttc" id="aModel_8h_html_a246f17316ed982063f18b962b5bcc4ca"><div class="ttname"><a href="Model_8h.html#a246f17316ed982063f18b962b5bcc4ca">vk2dModelFree</a></div><div class="ttdeci">void vk2dModelFree(VK2DModel model)</div><div class="ttdoc">The texture stored in the model is not destroyed.</div></div>
 <div class="ttc" id="aModel_8h_html_a2aac687a0278a885c9912f2a8616dffd"><div class="ttname"><a href="Model_8h.html#a2aac687a0278a885c9912f2a8616dffd">vk2dModelCreate</a></div><div class="ttdeci">VK2DModel vk2dModelCreate(const VK2DVertex3D *vertices, uint32_t vertexCount, const uint16_t *indices, uint32_t indexCount, VK2DTexture tex)</div><div class="ttdoc">Creates a model from a set of vertices.</div></div>
 <div class="ttc" id="aModel_8h_html_a9910e616e7d9eb4333026346cc291889"><div class="ttname"><a href="Model_8h.html#a9910e616e7d9eb4333026346cc291889">vk2dModelFrom</a></div><div class="ttdeci">VK2DModel vk2dModelFrom(const void *objFile, uint32_t objFileSize, VK2DTexture texture)</div><div class="ttdoc">Loads a .obj model from a binary buffer.</div></div>
 <div class="ttc" id="aModel_8h_html_ae2f20393781eec2011936b9c64d78591"><div class="ttname"><a href="Model_8h.html#ae2f20393781eec2011936b9c64d78591">vk2dModelLoad</a></div><div class="ttdeci">VK2DModel vk2dModelLoad(const char *objFile, VK2DTexture texture)</div><div class="ttdoc">Loads a model from a .obj file.</div></div>
 <div class="ttc" id="aStructs_8h_html"><div class="ttname"><a href="Structs_8h.html">Structs.h</a></div><div class="ttdoc">Forward declares struct typedefs.</div></div>
-<div class="ttc" id="astructVK2DVertex3D_html"><div class="ttname"><a href="structVK2DVertex3D.html">VK2DVertex3D</a></div><div class="ttdoc">Vertex data for 3D models.</div><div class="ttdef"><b>Definition</b> Structs.h:219</div></div>
+<div class="ttc" id="astructVK2DVertex3D_html"><div class="ttname"><a href="structVK2DVertex3D.html">VK2DVertex3D</a></div><div class="ttdoc">Vertex data for 3D models.</div><div class="ttdef"><b>Definition</b> Structs.h:244</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

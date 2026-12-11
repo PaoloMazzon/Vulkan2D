@@ -12,6 +12,7 @@ var annotated_dup =
     [ "VK2DPushBuffer", "structVK2DPushBuffer.html", "structVK2DPushBuffer" ],
     [ "VK2DRendererConfig", "structVK2DRendererConfig.html", "structVK2DRendererConfig" ],
     [ "VK2DRendererLimits", "structVK2DRendererLimits.html", "structVK2DRendererLimits" ],
+    [ "VK2DRendererStats", "structVK2DRendererStats.html", null ],
     [ "VK2DShaderPushBuffer", "structVK2DShaderPushBuffer.html", "structVK2DShaderPushBuffer" ],
     [ "VK2DShadowObjectInfo", "structVK2DShadowObjectInfo.html", "structVK2DShadowObjectInfo" ],
     [ "VK2DShadowsPushBuffer", "structVK2DShadowsPushBuffer.html", "structVK2DShadowsPushBuffer" ],

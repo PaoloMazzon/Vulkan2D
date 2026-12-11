@@ -6,6 +6,7 @@ var dir_c7e447f643232432c79666c3840d33e6 =
     [ "Model.h", "Model_8h.html", "Model_8h" ],
     [ "Polygon.h", "Polygon_8h.html", "Polygon_8h" ],
     [ "Renderer.h", "Renderer_8h.html", "Renderer_8h" ],
+    [ "RendererResources.h", "RendererResources_8h_source.html", null ],
     [ "Shader.h", "Shader_8h.html", "Shader_8h" ],
     [ "ShaderCompiler.h", "ShaderCompiler_8h_source.html", null ],
     [ "ShadowEnvironment.h", "ShadowEnvironment_8h.html", "ShadowEnvironment_8h" ],

@@ -113,9 +113,7 @@ Data Fields</h2></td></tr>
 union {&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
 <tr class="memitem:"><td class="memItemLeft anon"><a id="aa03f13005b45c6978e7afc0fc4d8f629" name="aa03f13005b45c6978e7afc0fc4d8f629"></a>
 &#160;&#160;&#160;struct {&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
-<tr class="memitem:ad427d7ec12f68f1e941f1bff1a416fb6" id="r_ad427d7ec12f68f1e941f1bff1a416fb6"><td class="memItemLeft anon">
-&#160;&#160;&#160;&#160;&#160;&#160;const char *&#160;&#160;&#160;<b>filename</b>&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
-<tr class="memdesc:ad427d7ec12f68f1e941f1bff1a416fb6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Filename to pull from or filename of the vertex shader. <br /></td></tr>
+<tr class="memitem:ad427d7ec12f68f1e941f1bff1a416fb6" id="r_ad427d7ec12f68f1e941f1bff1a416fb6"><td class="memItemLeft anon">&#160;&#160;&#160;&#160;&#160;&#160;const char *&#160;&#160;&#160;<a class="el" href="#ae9c317951509423f7f6e2d27e197679b">filename</a>&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
 <tr class="memitem:a7f265d0a14a0561be67e4488020d0733" id="r_a7f265d0a14a0561be67e4488020d0733"><td class="memItemLeft anon">
 &#160;&#160;&#160;&#160;&#160;&#160;const char *&#160;&#160;&#160;<b>fragmentFilename</b>&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
 <tr class="memdesc:a7f265d0a14a0561be67e4488020d0733"><td class="mdescLeft">&#160;</td><td class="mdescRight">Fragment shader filename. <br /></td></tr>
@@ -148,9 +146,7 @@ union {&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
 <tr class="memdesc:aed176163c718e99c336f9c7846bfa5df"><td class="mdescLeft">&#160;</td><td class="mdescRight">Information needed if this is a texture. <br /></td></tr>
 <tr class="memitem:"><td class="memItemLeft anon">
 &#160;&#160;&#160;struct {&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
-<tr class="memitem:ad962f1dd85ed4da93c1f38e37bcc1001" id="r_ad962f1dd85ed4da93c1f38e37bcc1001"><td class="memItemLeft anon">
-&#160;&#160;&#160;&#160;&#160;&#160;VK2DTexture *&#160;&#160;&#160;<b>tex</b>&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
-<tr class="memdesc:ad962f1dd85ed4da93c1f38e37bcc1001"><td class="mdescLeft">&#160;</td><td class="mdescRight">Texture to use for this model (pointer so the model's texture may be in the same list). <br /></td></tr>
+<tr class="memitem:ad962f1dd85ed4da93c1f38e37bcc1001" id="r_ad962f1dd85ed4da93c1f38e37bcc1001"><td class="memItemLeft anon">&#160;&#160;&#160;&#160;&#160;&#160;VK2DTexture *&#160;&#160;&#160;<a class="el" href="#aa409fdc8972fce0a7ae464ddb3d0bb5c">tex</a>&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
 <tr class="memitem:a07d0a250d1719ad5f487772f9a94d505" id="r_a07d0a250d1719ad5f487772f9a94d505"><td class="memItemLeft anonEnd" valign="top">&#160;&#160;&#160;}&#160;&#160;&#160;<b>Model</b></td></tr>
 <tr class="memdesc:a07d0a250d1719ad5f487772f9a94d505"><td class="mdescLeft">&#160;</td><td class="mdescRight">Information needed if this is a model. <br /></td></tr>
 <tr class="memitem:a4b4c87ecacd846fb3f7c15ce761f5775" id="r_a4b4c87ecacd846fb3f7c15ce761f5775"><td class="memItemLeft anonEnd" valign="top">}&#160;</td><td class="memItemRight" valign="bottom"><b>Data</b></td></tr>
@@ -171,7 +167,38 @@ union {&#160;</td><td class="memItemRight" valign="bottom"></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Information needed to queue an asset loading off-thread. </p>
-</div><hr/>The documentation for this struct was generated from the following file:<ul>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Field Documentation</h2>
+<a id="ae9c317951509423f7f6e2d27e197679b" name="ae9c317951509423f7f6e2d27e197679b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae9c317951509423f7f6e2d27e197679b">&#9670;&#160;</a></span>filename</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char* VK2DAssetLoad::filename</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Filename to pull from or filename of the vertex shader </p>
+
+</div>
+</div>
+<a id="aa409fdc8972fce0a7ae464ddb3d0bb5c" name="aa409fdc8972fce0a7ae464ddb3d0bb5c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa409fdc8972fce0a7ae464ddb3d0bb5c">&#9670;&#160;</a></span>tex</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">VK2DTexture* VK2DAssetLoad::tex</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Texture to use for this model (pointer so the model's texture may be in the same list) </p>
+
+</div>
+</div>
+<hr/>The documentation for this struct was generated from the following file:<ul>
 <li>VK2D/include/VK2D/<a class="el" href="Structs_8h_source.html">Structs.h</a></li>
 </ul>
 </div><!-- contents -->

@@ -46,6 +46,7 @@ var Renderer_8h =
     [ "vk2dRendererGetGPUFrameTime", "Renderer_8h.html#a7132897cd8bfae00a894ec4a007147d7", null ],
     [ "vk2dRendererGetLimits", "Renderer_8h.html#ae3e400550294f166e78f4f587f95b328", null ],
     [ "vk2dRendererGetPointer", "Renderer_8h.html#aa4ab5c37514f89151b8ed4d3bac1c79a", null ],
+    [ "vk2dRendererGetStats", "Renderer_8h.html#abffd57f58d734542f2580595beeb532f", null ],
     [ "vk2dRendererGetVRAMUsage", "Renderer_8h.html#adf3e046a2be4e814c17b502d17e10c36", null ],
     [ "vk2dRendererHasStdoutLogging", "Renderer_8h.html#a6bc1603bb4e2b0b69f00105d3d48347d", null ],
     [ "vk2dRendererInit", "Renderer_8h.html#afca7052c3bb3542a5350510a1997005d", null ],

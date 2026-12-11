@@ -12,6 +12,7 @@ var Structs_8h =
     [ "VK2DRendererConfig", "structVK2DRendererConfig.html", "structVK2DRendererConfig" ],
     [ "VK2DCameraSpec", "structVK2DCameraSpec.html", "structVK2DCameraSpec" ],
     [ "VK2DRendererLimits", "structVK2DRendererLimits.html", "structVK2DRendererLimits" ],
+    [ "VK2DRendererStats", "structVK2DRendererStats.html", null ],
     [ "VK2DDrawInstance", "structVK2DDrawInstance.html", "structVK2DDrawInstance" ],
     [ "VK2DDrawCommand", "structVK2DDrawCommand.html", "structVK2DDrawCommand" ],
     [ "VK2DInstancedPushBuffer", "structVK2DInstancedPushBuffer.html", "structVK2DInstancedPushBuffer" ],

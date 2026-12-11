@@ -5,7 +5,8 @@ var searchData=
   ['default_20camera_2',['The Default Camera',['../md_docs_2Cameras.html#autotoc_md2',1,'']]],
   ['descriptorcontrol_2eh_3',['DescriptorControl.h',['../DescriptorControl_8h.html',1,'']]],
   ['destroy_4',['destroy',['../structVK2DLogger.html#a23e30de6e30f61747f0a8600d3ce4733',1,'VK2DLogger']]],
-  ['documentation_5',['Documentation',['../index.html#autotoc_md18',1,'']]],
-  ['drawcount_6',['drawCount',['../structVK2DComputePushBuffer.html#a6c15a248d0d24744d54df05568a1ad30',1,'VK2DComputePushBuffer']]],
-  ['drawing_7',['Drawing',['../md_docs_2QuickStart.html#autotoc_md6',1,'']]]
+  ['diagnostics_5',['Renderer resource management and diagnostics',['../index.html#autotoc_md22',1,'']]],
+  ['documentation_6',['Documentation',['../index.html#autotoc_md18',1,'']]],
+  ['drawcount_7',['drawCount',['../structVK2DComputePushBuffer.html#a6c15a248d0d24744d54df05568a1ad30',1,'VK2DComputePushBuffer']]],
+  ['drawing_8',['Drawing',['../md_docs_2QuickStart.html#autotoc_md6',1,'']]]
 ];

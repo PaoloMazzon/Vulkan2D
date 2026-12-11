@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['shader_0',['Example Shader',['../md_docs_2Shaders.html#autotoc_md15',1,'']]],
-  ['shaders_1',['Shaders',['../md_docs_2Shaders.html',1,'Shaders'],['../md_docs_2QuickStart.html#autotoc_md12',1,'Shaders']]],
-  ['sprite_20batching_2',['Sprite Batching',['../md_docs_2QuickStart.html#autotoc_md8',1,'']]]
+  ['renderer_20resource_20management_20and_20diagnostics_0',['Renderer resource management and diagnostics',['../index.html#autotoc_md22',1,'']]],
+  ['resource_20management_20and_20diagnostics_1',['Renderer resource management and diagnostics',['../index.html#autotoc_md22',1,'']]],
+  ['roadmap_2',['Roadmap',['../index.html#autotoc_md21',1,'']]]
 ];

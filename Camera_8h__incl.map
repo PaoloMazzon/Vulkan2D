@@ -1,9 +1,9 @@
 <map id="VK2D/include/VK2D/Camera.h" name="VK2D/include/VK2D/Camera.h">
-<area shape="rect" id="Node000001" title="User&#45;level camera things." alt="" coords="22,5,237,33"/>
-<area shape="rect" id="Node000002" href="$Structs_8h.html" title="Forward declares struct typedefs." alt="" coords="70,81,189,109"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="131,31,132,66,127,65,128,36"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,157,129,184"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="121,108,90,147,86,143,116,110"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="153,157,234,184"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="142,107,175,145,170,145,140,112"/>
+<area shape="rect" id="Node000001" title="User&#45;level camera things." alt="" coords="5,5,221,33"/>
+<area shape="rect" id="Node000002" href="$Structs_8h.html" title="Forward declares struct typedefs." alt="" coords="54,81,172,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="114,31,116,66,110,65,112,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="10,157,91,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="104,108,73,147,69,143,99,110"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="115,157,239,184"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="126,107,158,145,153,145,123,112"/>
 </map>

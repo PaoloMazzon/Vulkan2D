@@ -1,9 +1,9 @@
 <map id="VK2D/include/VK2D/DescriptorControl.h" name="VK2D/include/VK2D/DescriptorControl.h">
-<area shape="rect" id="Node000001" title="Makes dynamic descriptor control simpler." alt="" coords="20,5,239,50"/>
-<area shape="rect" id="Node000002" href="$Structs_8h.html" title="Forward declares struct typedefs." alt="" coords="70,98,189,126"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="131,48,132,83,127,82,128,53"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,174,129,201"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="121,125,90,164,86,160,116,127"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="153,174,234,201"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="142,124,175,162,170,162,140,129"/>
+<area shape="rect" id="Node000001" title="Makes dynamic descriptor control simpler." alt="" coords="5,5,225,50"/>
+<area shape="rect" id="Node000002" href="$Structs_8h.html" title="Forward declares struct typedefs." alt="" coords="56,98,174,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="116,48,118,83,112,82,114,53"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="12,174,93,201"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="106,125,75,164,71,160,101,127"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="117,174,241,201"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="128,124,160,162,155,162,125,129"/>
 </map>

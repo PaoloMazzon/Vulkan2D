@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['basics_0',['The Basics',['../md_docs_2QuickStart.html#autotoc_md5',1,'']]],
-  ['batching_1',['Sprite Batching',['../md_docs_2QuickStart.html#autotoc_md8',1,'']]]
+  ['and_20diagnostics_0',['Renderer resource management and diagnostics',['../index.html#autotoc_md22',1,'']]]
 ];

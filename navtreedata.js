@@ -30,7 +30,8 @@ var NAVTREE =
       [ "Documentation", "index.html#autotoc_md18", null ],
       [ "Usage", "index.html#autotoc_md19", null ],
       [ "Example", "index.html#autotoc_md20", null ],
-      [ "Roadmap", "index.html#autotoc_md21", null ]
+      [ "Roadmap", "index.html#autotoc_md21", null ],
+      [ "Renderer resource management and diagnostics", "index.html#autotoc_md22", null ]
     ] ],
     [ "Cameras", "md_docs_2Cameras.html", [
       [ "Creating Cameras", "md_docs_2Cameras.html#autotoc_md0", null ],
@@ -78,7 +79,7 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "Camera_8h.html",
-"classes.html"
+"VulkanInterface_8h.html#ab8c05abdd96ac32fb20431fcf7ba2ecc"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

@@ -1,5 +1,8 @@
 var searchData=
 [
-  ['example_0',['Example',['../index.html#autotoc_md20',1,'']]],
-  ['example_20shader_1',['Example Shader',['../md_docs_2Shaders.html#autotoc_md15',1,'']]]
+  ['data_0',['User input data',['../md_docs_2Shaders.html#autotoc_md14',1,'']]],
+  ['default_20camera_1',['The Default Camera',['../md_docs_2Cameras.html#autotoc_md2',1,'']]],
+  ['diagnostics_2',['Renderer resource management and diagnostics',['../index.html#autotoc_md22',1,'']]],
+  ['documentation_3',['Documentation',['../index.html#autotoc_md18',1,'']]],
+  ['drawing_4',['Drawing',['../md_docs_2QuickStart.html#autotoc_md6',1,'']]]
 ];

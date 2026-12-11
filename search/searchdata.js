@@ -9,7 +9,7 @@ var indexSectionsWithContent =
   6: "v",
   7: "v",
   8: "v",
-  9: "bcdefilmpqrstuv"
+  9: "abcdefilmpqrstuv"
 };
 
 var indexSectionNames =

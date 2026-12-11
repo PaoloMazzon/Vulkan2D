@@ -98,21 +98,21 @@ $(function(){initNavTree('Texture_8h.html','',''); });
 
 <p>Makes managing textures samplers and off-screen rendering simpler.  
 <a href="#details">More...</a></p>
-<div class="textblock"><code>#include &lt;vulkan/vulkan.h&gt;</code><br />
-<code>#include &quot;<a class="el" href="Structs_8h_source.html">VK2D/Structs.h</a>&quot;</code><br />
+<div class="textblock"><code>#include &quot;<a class="el" href="Structs_8h_source.html">VK2D/Structs.h</a>&quot;</code><br />
+<code>#include &lt;vulkan/vulkan.h&gt;</code><br />
 </div><div class="textblock"><div class="dynheader">
 Include dependency graph for Texture.h:</div>
 <div class="dyncontent">
 <div class="center"><img src="Texture_8h__incl.png" border="0" usemap="#aVK2D_2include_2VK2D_2Texture_8h" loading="lazy" alt=""/></div>
 <map name="aVK2D_2include_2VK2D_2Texture_8h" id="aVK2D_2include_2VK2D_2Texture_8h">
-<area shape="rect" title="Makes managing textures samplers and off&#45;screen rendering simpler." alt="" coords="9,5,221,33"/>
-<area shape="rect" title=" " alt="" coords="5,157,129,184"/>
-<area shape="poly" title=" " alt="" coords="111,31,95,82,77,143,72,141,90,80,108,36"/>
-<area shape="rect" href="Structs_8h.html" title="Forward declares struct typedefs." alt="" coords="104,81,222,109"/>
-<area shape="poly" title=" " alt="" coords="124,31,149,68,144,68,123,36"/>
-<area shape="poly" title=" " alt="" coords="148,108,98,149,95,145,143,110"/>
-<area shape="rect" title=" " alt="" coords="153,157,234,184"/>
-<area shape="poly" title=" " alt="" coords="170,107,185,143,180,141,167,111"/>
+<area shape="rect" title="Makes managing textures samplers and off&#45;screen rendering simpler." alt="" coords="18,5,231,33"/>
+<area shape="rect" href="Structs_8h.html" title="Forward declares struct typedefs." alt="" coords="18,81,136,109"/>
+<area shape="poly" title=" " alt="" coords="118,31,96,70,91,66,115,36"/>
+<area shape="rect" title=" " alt="" coords="111,157,234,184"/>
+<area shape="poly" title=" " alt="" coords="131,31,150,80,168,142,163,141,145,82,129,36"/>
+<area shape="rect" title=" " alt="" coords="5,157,87,184"/>
+<area shape="poly" title=" " alt="" coords="73,107,60,143,55,141,69,111"/>
+<area shape="poly" title=" " alt="" coords="95,107,146,146,141,148,93,112"/>
 </map>
 </div>
 </div><div class="textblock"><div class="dynheader">
@@ -153,7 +153,7 @@ Functions</h2></td></tr>
 <tr class="memitem:a9724025064d391b843f9ae85be542818" id="r_a9724025064d391b843f9ae85be542818"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9724025064d391b843f9ae85be542818">vk2dTextureGetID</a> (VK2DTexture tex)</td></tr>
 <tr class="memdesc:a9724025064d391b843f9ae85be542818"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns a unique ID for this texture.  <br /></td></tr>
 <tr class="memitem:a0ba8c615ffe2208f0efaab0b1eae29aa" id="r_a0ba8c615ffe2208f0efaab0b1eae29aa"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0ba8c615ffe2208f0efaab0b1eae29aa">vk2dTextureFree</a> (VK2DTexture tex)</td></tr>
-<tr class="memdesc:a0ba8c615ffe2208f0efaab0b1eae29aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Frees a texture from memory.  <br /></td></tr>
+<tr class="memdesc:a0ba8c615ffe2208f0efaab0b1eae29aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases a texture; GPU resources and its descriptor slot retire after the last recorded frame.  <br /></td></tr>
 <tr class="memitem:abe65f7c5a6e622e607babfde82ad6f20" id="r_abe65f7c5a6e622e607babfde82ad6f20"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abe65f7c5a6e622e607babfde82ad6f20">vk2dTextureCopyPixels</a> (VK2DTexture tex, void *outPixels)</td></tr>
 <tr class="memdesc:abe65f7c5a6e622e607babfde82ad6f20"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reads a texture's pixels back from the GPU.  <br /></td></tr>
 </table>
@@ -240,7 +240,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Frees a texture from memory. </p>
+<p>Releases a texture; GPU resources and its descriptor slot retire after the last recorded frame. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">tex</td><td>Texture to free </td></tr>
@@ -468,8 +468,8 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Returns true if the pixels were uploaded </dd></dl>
-<dl class="section warning"><dt>Warning</dt><dd>Same rules as vk2dImageUpdate: main thread only, waits for the device queue to go idle, and the new pixels apply to every draw of the frame being recorded. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Returns true if the pixels were queued </dd></dl>
+<dl class="section warning"><dt>Warning</dt><dd>Same rules as vk2dImageUpdate: main thread only, uploads are queued before rendering, and the new pixels apply to every draw of the frame being recorded. </dd></dl>
 
 </div>
 </div>
@@ -524,7 +524,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Returns true if the pixels were uploaded, false if the texture is a render target or the rectangle does not fit inside it </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Returns true if the pixels were queued, false if the texture is a render target or the rectangle does not fit inside it </dd></dl>
 <dl class="section warning"><dt>Warning</dt><dd>Same rules as vk2dImageUpdate. </dd></dl>
 
 </div>

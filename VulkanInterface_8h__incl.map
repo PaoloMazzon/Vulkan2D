@@ -1,11 +1,11 @@
 <map id="VK2D/include/VK2D/VulkanInterface.h" name="VK2D/include/VK2D/VulkanInterface.h">
-<area shape="rect" id="Node000001" title="Tools to allow the user to mess with vulkan themselves." alt="" coords="105,5,301,50"/>
-<area shape="rect" id="Node000002" href="$Structs_8h.html" title="Forward declares struct typedefs." alt="" coords="70,98,189,126"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="186,49,154,88,150,84,182,52"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="214,98,342,126"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="223,48,258,86,253,86,222,53"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="5,174,129,201"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="121,125,90,164,86,160,116,127"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="153,174,234,201"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="142,124,175,162,170,162,140,129"/>
+<area shape="rect" id="Node000001" title="Tools to allow the user to mess with vulkan themselves." alt="" coords="84,5,280,50"/>
+<area shape="rect" id="Node000002" href="$Structs_8h.html" title="Forward declares struct typedefs." alt="" coords="50,98,168,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="165,49,133,88,129,84,161,52"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="192,98,321,126"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="202,48,237,86,232,86,201,53"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,174,87,201"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="100,125,69,164,65,160,95,127"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="111,174,234,201"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="121,124,154,162,149,162,119,129"/>
 </map>
