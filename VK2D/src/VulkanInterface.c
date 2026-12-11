@@ -1,11 +1,11 @@
 /// \file VulkanInterface.c
 /// \author Paolo Mazzon
 #include "VK2D/VulkanInterface.h"
+#include "VK2D/DescriptorBuffer.h"
+#include "VK2D/LogicalDevice.h"
 #include "VK2D/Opaque.h"
 #include "VK2D/Renderer.h"
 #include "VK2D/RendererMeta.h"
-#include "VK2D/LogicalDevice.h"
-#include "VK2D/DescriptorBuffer.h"
 
 VkCommandBuffer vk2dVulkanGetSingleUseBuffer() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
@@ -19,25 +19,29 @@ void vk2dVulkanSubmitSingleUseBuffer(VkCommandBuffer buffer) {
 
 VkCommandBuffer vk2dVulkanGetDrawBuffer() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	_vk2dRendererResetBoundPointers();
+	vk2dIRendererResetBoundPointers();
 	return gRenderer->commandBuffer[gRenderer->scImageIndex];
 }
 
 VkCommandBuffer vk2dVulkanGetComputeBuffer() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	_vk2dRendererResetBoundPointers();
+	vk2dIRendererResetBoundPointers();
 	return gRenderer->computeCommandBuffer[gRenderer->scImageIndex];
 }
 
 VkCommandBuffer vk2dVulkanGetCopyBuffer() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	_vk2dRendererResetBoundPointers();
+	vk2dIRendererResetBoundPointers();
 	return gRenderer->dbCommandBuffer[gRenderer->scImageIndex];
 }
 
-void vk2dVulkanCopyDataIntoBuffer(void *data, VkDeviceSize size, VkBuffer *outBuffer, VkDeviceSize *bufferOffset) {
+void vk2dVulkanCopyDataIntoBuffer(void *data, VkDeviceSize size,
+                                  VkBuffer *outBuffer,
+                                  VkDeviceSize *bufferOffset) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	vk2dDescriptorBufferCopyData(gRenderer->descriptorBuffers[gRenderer->currentFrame], data, size, outBuffer, bufferOffset);
+	vk2dDescriptorBufferCopyData(
+	    gRenderer->descriptorBuffers[gRenderer->currentFrame], data, size,
+	    outBuffer, bufferOffset);
 }
 
 int vk2dVulkanGetFrame() {
@@ -75,9 +79,7 @@ uint32_t vk2dVulkanGetSwapchainImageCount() {
 	return gRenderer->swapchainImageCount;
 }
 
-uint32_t vk2dVulkanGetMaxFramesInFlight() {
-	return VK2D_MAX_FRAMES_IN_FLIGHT;
-}
+uint32_t vk2dVulkanGetMaxFramesInFlight() { return VK2D_MAX_FRAMES_IN_FLIGHT; }
 
 VmaAllocator vk2dVulkanGetVMA() {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();

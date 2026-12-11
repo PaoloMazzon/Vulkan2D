@@ -112,3 +112,39 @@ To run the examples in the `examples/` folder, build the `CMakeLists.txt` file w
  + API lock
 
 
+
+## Renderer resource management and diagnostics
+
+Texture loads and pixel updates share persistently mapped staging batches. Batches are
+submitted before frame rendering, without waiting for the graphics queue to become idle.
+`vk2dRendererWait()` and texture readback flush pending uploads and wait for completion.
+Pixel updates affect every draw of the frame being recorded. Call these APIs on the
+renderer thread.
+
+Freeing textures, images, buffers or pipelines invalidates the application handle immediately.
+Their Vulkan objects retire after the last recorded frame finishes; texture descriptor slots
+stay occupied until then. Present the final recorded frame before waiting if its retired
+resources need to be reclaimed. Renderer shutdown also drains retired resources.
+
+Sprite compute output uses GPU-only pages. Upload pages remain mapped and descriptor sets
+are reused after their frame fence completes. `vk2dRendererGetStats()` exposes cumulative
+texture-upload bytes/submissions, descriptor-buffer transfer bytes and descriptor allocations,
+plus the latest frame-fence wait and descriptor-copy, compute and graphics GPU times. The
+GPU pass measurements can overlap and should not be added to estimate total frame time.
+
+Compiled pipelines are cached in SDL's application preference directory, keyed by GPU and
+driver, with Vulkan cache-header and UUID checks. Missing, incompatible or truncated caches
+fall back to fresh compilation. Cache persistence is optional.
+
+The renderer integration test requires a Vulkan-capable graphical session. It checks pixel
+readback, updates, texture capacity, descriptor reuse, transfer volume, resource retirement,
+MSAA, resizing/minimizing and pipeline-cache reopening:
+
+```sh
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug \
+  -DVK2D_DISABLE_SHADERS=ON -DVK2D_BUILD_TESTS=ON
+cmake --build build-debug --parallel
+ctest --test-dir build-debug --output-on-failure
+```
+
+To use an installed SDL3 instead of building the bundled copy, add `-DVK2D_BUILD_SDL=OFF`.

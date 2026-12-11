@@ -2,14 +2,15 @@
 /// \author Paolo Mazzon
 /// \brief Forward declares struct typedefs
 #pragma once
-#include <vulkan/vulkan.h>
 #include <stdbool.h>
+#include <vulkan/vulkan.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/// Maximum number of cameras that can exist, enabled or disabled, at once - this is here instead of constants to avoid circular dependencies
+/// Maximum number of cameras that can exist, enabled or disabled, at once -
+/// this is here instead of constants to avoid circular dependencies
 #define VK2D_MAX_CAMERAS 10
 
 // For opaque pointer types
@@ -27,20 +28,24 @@ typedef enum {
 	VK2D_VERTEX_TYPE_MAX = 4      ///< Maximum number of vertex types
 } VK2DVertexType;
 
-/// \brief Blend modes that can be used to render if VK2D_GENERATE_BLEND_MODES is enabled
+/// \brief Blend modes that can be used to render if VK2D_GENERATE_BLEND_MODES
+/// is enabled
 ///
-/// The blend modes are kind of limited because very few people need more than these, but
-/// if you require a different blend mode there is only 3 steps to adding it:
+/// The blend modes are kind of limited because very few people need more than
+/// these, but if you require a different blend mode there is only 3 steps to
+/// adding it:
 ///
 /// + Add a new blend mode to the end of this enumerator and increment `bm_Max`
 /// + Add the new blend mode to the `VK2D_BLEND_MODES` array in BlendModes.h
 /// + Make sure the indices in the array match the enumerator
 typedef enum {
-	VK2D_BLEND_MODE_BLEND = 0,    ///< Default blend mode, good for almost everything
+	VK2D_BLEND_MODE_BLEND =
+	    0, ///< Default blend mode, good for almost everything
 	VK2D_BLEND_MODE_NONE = 1,     ///< No blending, new colour is law
 	VK2D_BLEND_MODE_ADD = 2,      ///< Additive blending
-	VK2D_BLEND_MODE_SUBTRACT = 3, ///< Subtraction blending, new colour is subtracted from current colour
-	VK2D_BLEND_MODE_MAX = 4       ///< Total number of blend modes (used for looping)
+	VK2D_BLEND_MODE_SUBTRACT = 3, ///< Subtraction blending, new colour is
+	                              ///< subtracted from current colour
+	VK2D_BLEND_MODE_MAX = 4 ///< Total number of blend modes (used for looping)
 } VK2DBlendMode;
 
 /// \brief Multisampling detail
@@ -65,37 +70,50 @@ typedef enum {
 /// sm_Immediate or sm_TripleBuffer. While it is technically possible to not
 /// support VSync, the Vulkan spec states it must be supported and the hardware
 /// database agrees with that so VK2D assumes VSync is always supported. Should
-/// you request a mode that is not available, the option will default to sm_Vsync.
+/// you request a mode that is not available, the option will default to
+/// sm_Vsync.
 typedef enum {
-	VK2D_SCREEN_MODE_IMMEDIATE = VK_PRESENT_MODE_IMMEDIATE_KHR,  ///< Quickest mode, just plop to screen but may have screen tearing
-	VK2D_SCREEN_MODE_VSYNC = VK_PRESENT_MODE_FIFO_KHR,           ///< Slower but prevents screen tearing
-	VK2D_SCREEN_MODE_TRIPLE_BUFFER = VK_PRESENT_MODE_MAILBOX_KHR ///< Optimal for gaming but a bit slower than immediate (machines may not support this)
+	VK2D_SCREEN_MODE_IMMEDIATE =
+	    VK_PRESENT_MODE_IMMEDIATE_KHR, ///< Quickest mode, just plop to screen
+		                               ///< but may have screen tearing
+	VK2D_SCREEN_MODE_VSYNC =
+	    VK_PRESENT_MODE_FIFO_KHR, ///< Slower but prevents screen tearing
+	VK2D_SCREEN_MODE_TRIPLE_BUFFER =
+	    VK_PRESENT_MODE_MAILBOX_KHR ///< Optimal for gaming but a bit slower
+		                            ///< than immediate (machines may not
+		                            ///< support this)
 } VK2DScreenMode;
 
-/// \brief Specifies how textures will be filtered at higher and lower resolutions
+/// \brief Specifies how textures will be filtered at higher and lower
+/// resolutions
 typedef enum {
-	VK2D_FILTER_TYPE_LINEAR = VK_FILTER_LINEAR,  ///< Linear interpolation, good for most things
-	VK2D_FILTER_TYPE_NEAREST = VK_FILTER_NEAREST ///< Nearest neighbor filter, good for pixel art
+	VK2D_FILTER_TYPE_LINEAR =
+	    VK_FILTER_LINEAR, ///< Linear interpolation, good for most things
+	VK2D_FILTER_TYPE_NEAREST =
+	    VK_FILTER_NEAREST ///< Nearest neighbor filter, good for pixel art
 } VK2DFilterType;
 
 /// \brief A bitwise-able enum representing different shader stages
 typedef enum {
-	VK2D_SHADER_STAGE_FRAGMENT = VK_SHADER_STAGE_FRAGMENT_BIT, ///< Fragment (pixel) shader
-	VK2D_SHADER_STAGE_VERTEX = VK_SHADER_STAGE_VERTEX_BIT      ///< Vertex shader
+	VK2D_SHADER_STAGE_FRAGMENT =
+	    VK_SHADER_STAGE_FRAGMENT_BIT, ///< Fragment (pixel) shader
+	VK2D_SHADER_STAGE_VERTEX = VK_SHADER_STAGE_VERTEX_BIT ///< Vertex shader
 } VK2DShaderStage;
 
 /// \brief The state a camera is in
 typedef enum {
-	VK2D_CAMERA_STATE_NORMAL = 0,   ///< Camera is being rendered/updated as normal
+	VK2D_CAMERA_STATE_NORMAL =
+	    0, ///< Camera is being rendered/updated as normal
 	VK2D_CAMERA_STATE_DISABLED = 1, ///< Camera is not being rendered or updated
-	VK2D_CAMERA_STATE_DELETED = 2,  ///< Camera is "deleted" and all data is invalid
-	VK2D_CAMERA_STATE_RESET = 3,    ///< Camera is being reset by the renderer
-	VK2D_CAMERA_STATE_MAX = 4       ///< Total number of camera states
+	VK2D_CAMERA_STATE_DELETED =
+	    2, ///< Camera is "deleted" and all data is invalid
+	VK2D_CAMERA_STATE_RESET = 3, ///< Camera is being reset by the renderer
+	VK2D_CAMERA_STATE_MAX = 4    ///< Total number of camera states
 } VK2DCameraState;
 
 /// \brief Type of camera
 typedef enum {
-	VK2D_CAMERA_TYPE_DEFAULT = 0,      ///< Default camera used for 2D games in VK2D
+	VK2D_CAMERA_TYPE_DEFAULT = 0, ///< Default camera used for 2D games in VK2D
 	VK2D_CAMERA_TYPE_ORTHOGRAPHIC = 1, ///< Orthographic camera for 3D rendering
 	VK2D_CAMERA_TYPE_PERSPECTIVE = 2,  ///< Perspective camera for 3D rendering
 	VK2D_CAMERA_TYPE_MAX = 3           ///< Maximum number of camera types
@@ -113,25 +131,33 @@ typedef enum {
 
 /// \brief Return codes through the renderer
 typedef enum {
-	VK2D_SUCCESS = 0,         ///< Everything worked
-	VK2D_RESET_SWAPCHAIN = 1, ///< The swapchain (renderer) was just reset (likely due to window resize or something similar)
-	VK2D_ERROR = -1           ///< Error occurred
+	VK2D_SUCCESS = 0, ///< Everything worked
+	VK2D_RESET_SWAPCHAIN =
+	    1, ///< The swapchain (renderer) was just reset (likely due to window
+		   ///< resize or something similar)
+	VK2D_ERROR = -1 ///< Error occurred
 } VK2DResult;
 
 /// \brief Status codes for logging/error reporting
 typedef enum {
-    VK2D_STATUS_NONE                     = 0,     ///< Nothing important to report
-    VK2D_STATUS_FILE_NOT_FOUND           = 1<<0,  ///< File was not found for something like an image load, not fatal
-    VK2D_STATUS_BAD_FORMAT               = 1<<1,  ///< Bad file format
-    VK2D_STATUS_TOO_MANY_CAMERAS         = 1<<2,  ///< No camera slots left to use, not fatal
-    VK2D_STATUS_DEVICE_LOST              = 1<<3,  ///< General Vulkan catch-all for when something goes wrong
-    VK2D_STATUS_VULKAN_ERROR             = 1<<4,  ///< Some sort of specific vulkan error
-    VK2D_STATUS_OUT_OF_RAM               = 1<<5,  ///< Out of host memory
-    VK2D_STATUS_OUT_OF_VRAM              = 1<<6,  ///< Out of gpu memory
-    VK2D_STATUS_RENDERER_NOT_INITIALIZED = 1<<7,  ///< Renderer has not been initialized
-    VK2D_STATUS_SDL_ERROR                = 1<<8,  ///< General SDL-catch all, not fatal
-    VK2D_STATUS_BEYOND_LIMIT             = 1<<9,  ///< User requested a setting that was beyond host limits, not fatal
-    VK2D_STATUS_BAD_ASSET                = 1<<10, ///< User tried to pass a NULL asset to a VK2D method, not fatal
+	VK2D_STATUS_NONE = 0,                ///< Nothing important to report
+	VK2D_STATUS_FILE_NOT_FOUND = 1 << 0, ///< File was not found for something
+	                                     ///< like an image load, not fatal
+	VK2D_STATUS_BAD_FORMAT = 1 << 1,     ///< Bad file format
+	VK2D_STATUS_TOO_MANY_CAMERAS = 1
+	    << 2, ///< No camera slots left to use, not fatal
+	VK2D_STATUS_DEVICE_LOST = 1
+	    << 3, ///< General Vulkan catch-all for when something goes wrong
+	VK2D_STATUS_VULKAN_ERROR = 1 << 4, ///< Some sort of specific vulkan error
+	VK2D_STATUS_OUT_OF_RAM = 1 << 5,   ///< Out of host memory
+	VK2D_STATUS_OUT_OF_VRAM = 1 << 6,  ///< Out of gpu memory
+	VK2D_STATUS_RENDERER_NOT_INITIALIZED = 1
+	    << 7,                          ///< Renderer has not been initialized
+	VK2D_STATUS_SDL_ERROR = 1 << 8,    ///< General SDL-catch all, not fatal
+	VK2D_STATUS_BEYOND_LIMIT = 1 << 9, ///< User requested a setting that was
+	                                   ///< beyond host limits, not fatal
+	VK2D_STATUS_BAD_ASSET = 1
+	    << 10, ///< User tried to pass a NULL asset to a VK2D method, not fatal
 } VK2DStatus;
 
 /// \brief Types of assets
@@ -186,7 +212,6 @@ VK2D_OPAQUE_POINTER(VK2DDescriptorBuffer)
 VK2D_OPAQUE_POINTER(VK2DShadowEnvironment)
 VK2D_OPAQUE_POINTER(VK2DGui)
 
-
 #ifndef VK2D_DISABLE_VECTOR_TYPES
 
 /// \brief 2D vector of floats
@@ -223,23 +248,25 @@ struct VK2DVertex3D {
 
 /// \brief The VP buffer
 struct VK2DUniformBufferObject {
-	mat4 viewproj[VK2D_MAX_CAMERAS]; ///< View and projection matrix multiplied together
+	mat4 viewproj[VK2D_MAX_CAMERAS]; ///< View and projection matrix multiplied
+	                                 ///< together
 };
 
 /// \brief Push buffer for user shaders
 struct VK2DShaderPushBuffer {
-    int32_t cameraIndex;   ///< Index of the camera in use
-    uint32_t textureIndex; ///< Index of the texture that was passed to the shader
-    vec2 _padding;         ///< For vec4 alignment
-    vec4 texturePos;       ///< UV coordinates (unnormalized)
-    vec4 colour;           ///< Colour mod of the renderer when called
-    mat4 model;            ///< Model matrix
+	int32_t cameraIndex; ///< Index of the camera in use
+	uint32_t
+	    textureIndex; ///< Index of the texture that was passed to the shader
+	vec2 _padding;    ///< For vec4 alignment
+	vec4 texturePos;  ///< UV coordinates (unnormalized)
+	vec4 colour;      ///< Colour mod of the renderer when called
+	mat4 model;       ///< Model matrix
 };
 
 /// \brief Buffer passed per-model via push constants
 struct VK2DPushBuffer {
-	mat4 model;           ///< Model matrix
-	vec4 colourMod;       ///< Current colour modifier
+	mat4 model;          ///< Model matrix
+	vec4 colourMod;      ///< Current colour modifier
 	int32_t cameraIndex; ///< Index of the camera
 };
 
@@ -253,11 +280,11 @@ struct VK2D3DPushBuffer {
 
 /// \brief Push buffer used for hardware-accelerated shadows
 struct VK2DShadowsPushBuffer {
-    mat4 model;           ///< Model matrix for this shadow object
-    vec2 lightSource;     ///< Light source position
-    vec2 _alignment;      ///< Simply for memory alignment
-    vec4 colour;          ///< Colour of this shadow render
-    uint32_t cameraIndex; ///< Index of the camera
+	mat4 model;           ///< Model matrix for this shadow object
+	vec2 lightSource;     ///< Light source position
+	vec2 _alignment;      ///< Simply for memory alignment
+	vec4 colour;          ///< Colour of this shadow render
+	uint32_t cameraIndex; ///< Index of the camera
 };
 
 /// \brief User configurable settings
@@ -271,43 +298,51 @@ struct VK2DConfiguration {
 
 /// \brief Startup options that dictate some basic VK2D stuff
 struct VK2DStartupOptions {
-	bool enableDebug;       ///< Enables Vulkan compatibility layers
-	bool stdoutLogging;     ///< Print VK2D information to stdout
-	bool quitOnError;       ///< Crash the program when an error occurs
-	const char *errorFile;  ///< The file to output errors to, or NULL to disable file output
-	uint32_t maxTextures;   ///< Max number of textures active at once
-	bool enableNuklear;     ///< Set to true for VK2D to initialize and render Nuklear
+	bool enableDebug;      ///< Enables Vulkan compatibility layers
+	bool stdoutLogging;    ///< Print VK2D information to stdout
+	bool quitOnError;      ///< Crash the program when an error occurs
+	const char *errorFile; ///< The file to output errors to, or NULL to disable
+	                       ///< file output
+	uint32_t maxTextures;  ///< Max number of textures active at once
+	bool enableNuklear;    ///< Set to true for VK2D to initialize and render
+	                       ///< Nuklear
 
-	/// Determines the size of a video-memory page in bytes. This can cap the max uniform
-	/// buffer size for shaders, max instances in one instanced call, and max vertices in
-	/// a single geometry render. You may leave this as 0, in which case the renderer will
-	/// make it 256kb.
+	/// Determines the size of a video-memory page in bytes. This can cap the
+	/// max uniform buffer size for shaders, max instances in one instanced
+	/// call, and max vertices in a single geometry render. You may leave this
+	/// as 0, in which case the renderer will make it 256kb.
 	uint64_t vramPageSize;
 };
 
 /// \brief User configurable settings
-/// \warning Currently filterMode cannot be changed after the renderer is created but this is likely going to be fixed later
+/// \warning Currently filterMode cannot be changed after the renderer is
+/// created but this is likely going to be fixed later
 struct VK2DRendererConfig {
 	VK2DMSAA msaa;             ///< Current MSAA
 	VK2DScreenMode screenMode; ///< Current screen mode
-	VK2DFilterType filterMode; ///< How to filter textures -- Not change-able after renderer creation
+	VK2DFilterType filterMode; ///< How to filter textures -- Not change-able
+	                           ///< after renderer creation
 };
 
 /// \brief Camera information
 struct VK2DCameraSpec {
-	VK2DCameraType  type; ///< What type of camera this is
-	float x;              ///< X position of the camera (top left coordinates) (only used in default camera type)
-	float y;              ///< Y position of the camera (top left coordinates) (only used in default camera type)
-	float w;              ///< Virtual width of the screen
-	float h;              ///< Virtual height of the screen
-	float zoom;           ///< Zoom percentage (Relative to the virtual width and height, not actual)
-	float rot;            ///< Rotation of the camera
-	float xOnScreen;      ///< x position in the window
-	float yOnScreen;      ///< y position in the window
-	float wOnScreen;      ///< Width of the camera in the window
-	float hOnScreen;      ///< Height of the camera in the window
+	VK2DCameraType type; ///< What type of camera this is
+	float x; ///< X position of the camera (top left coordinates) (only used in
+	         ///< default camera type)
+	float y; ///< Y position of the camera (top left coordinates) (only used in
+	         ///< default camera type)
+	float w; ///< Virtual width of the screen
+	float h; ///< Virtual height of the screen
+	float zoom; ///< Zoom percentage (Relative to the virtual width and height,
+	            ///< not actual)
+	float rot;  ///< Rotation of the camera
+	float xOnScreen; ///< x position in the window
+	float yOnScreen; ///< y position in the window
+	float wOnScreen; ///< Width of the camera in the window
+	float hOnScreen; ///< Height of the camera in the window
 
-	///< Things used for perspective and orthographic cameras in place of the x/y variables
+	///< Things used for perspective and orthographic cameras in place of the
+	///< x/y variables
 	struct {
 		vec3 eyes;   ///< Where the 3D camera is
 		vec3 centre; ///< Where the 3D camera is looking
@@ -321,17 +356,60 @@ struct VK2DCameraSpec {
 /// Each field specifies the renderer's behaviour in the event you attempt to
 /// do something the host machine is not capable of.
 struct VK2DRendererLimits {
-	VK2DMSAA maxMSAA;                ///< Maximum MSAA the host supports, if you request an msaa higher than this value, this value will be used instead
-	bool supportsTripleBuffering;    ///< Whether or not the host supports triple buffering, if you request triple buffering and this is false, vsync will be used instead
-	bool supportsImmediate;          ///< Whether or not the host supports immediate mode, if you request immediate mode and this is false, vsync will be used instead
-	bool supportsWireframe;          ///< Doesn't really mean anything 💀
-	float maxLineWidth;              ///< Maximum line width supported on the platform, if you specify a line width greater than this value, your requested line width will be clamped to this number
-	uint64_t maxInstancedDraws;      ///< Maximum amount of instances you may draw at once, if you request to draw more instances than this it will simply be capped to this number
-	uint64_t maxShaderBufferSize;    ///< Maximum size of a shader's uniform buffer in bytes, if you attempt to create a shader with a uniform buffer size greater than this value NULL will be returned
-	uint64_t maxGeometryVertices;    ///< Maximum vertices that can be used in one vk2dRendererDrawGeometryCall, if you use more vertices than this nothing will happen.
-	bool supportsMultiThreadLoading; ///< Whether or not the host supports loading assets in another thread, if attempt to load assets in another thread and this is false, assets will be loaded on the main thread instead
-	bool supportsVRAMUsage;          ///< Whether or not the host supports accurate VRAM usage, if this is false VMA will provide a less accurate estimate
+	VK2DMSAA
+	maxMSAA; ///< Maximum MSAA the host supports, if you request an msaa
+	         ///< higher than this value, this value will be used instead
+	bool supportsTripleBuffering; ///< Whether or not the host supports triple
+	                              ///< buffering, if you request triple
+	                              ///< buffering and this is false, vsync will
+	                              ///< be used instead
+	bool supportsImmediate; ///< Whether or not the host supports immediate
+	                        ///< mode, if you request immediate mode and this is
+	                        ///< false, vsync will be used instead
+	bool supportsWireframe; ///< Doesn't really mean anything 💀
+	float
+	    maxLineWidth; ///< Maximum line width supported on the platform, if you
+		              ///< specify a line width greater than this value, your
+		              ///< requested line width will be clamped to this number
+	uint64_t
+	    maxInstancedDraws; ///< Maximum amount of instances you may draw at
+		                   ///< once, if you request to draw more instances than
+		                   ///< this it will simply be capped to this number
+	uint64_t maxShaderBufferSize; ///< Maximum size of a shader's uniform buffer
+	                              ///< in bytes, if you attempt to create a
+	                              ///< shader with a uniform buffer size greater
+	                              ///< than this value NULL will be returned
+	uint64_t
+	    maxGeometryVertices; ///< Maximum vertices that can be used in one
+		                     ///< vk2dRendererDrawGeometryCall, if you use more
+		                     ///< vertices than this nothing will happen.
+	bool supportsMultiThreadLoading; ///< Whether or not the host supports
+	                                 ///< loading assets in another thread, if
+	                                 ///< attempt to load assets in another
+	                                 ///< thread and this is false, assets will
+	                                 ///< be loaded on the main thread instead
+	bool supportsVRAMUsage; ///< Whether or not the host supports accurate VRAM
+	                        ///< usage, if this is false VMA will provide a less
+	                        ///< accurate estimate
 };
+
+/// Renderer counters are cumulative since initialization; times are the latest
+/// completed sample.
+struct VK2DRendererStats {
+	uint64_t uploadedBytes;
+	uint64_t descriptorBytes;
+	uint64_t descriptorAllocations;
+	uint64_t uploadSubmissions;
+	uint64_t batchFlushes; // Sprite batches submitted for drawing
+	double fenceWaitMs;
+	double uploadMs; // Descriptor-buffer transfer pass, excluding asynchronous
+	                 // texture uploads.
+	double computeMs;
+	double graphicsMs;
+	double swapchainResetMs; // CPU time of the last swapchain rebuild,
+	                         // including the device-idle wait
+};
+typedef struct VK2DRendererStats VK2DRendererStats;
 
 /// \brief Represents the data you need for each element in an instanced draw
 struct VK2DDrawInstance {
@@ -339,36 +417,41 @@ struct VK2DDrawInstance {
 	vec4 colour;           ///< Colour mod of this draw
 	uint32_t textureIndex; ///< Which texture this instance is using
 	vec3 padding;          ///< Padding
-	mat4 model;            ///< Model for this instance, generally shouldn't contain translations
+	mat4 model; ///< Model for this instance, generally shouldn't contain
+	            ///< translations
 };
 
-/// \brief Represents a user's draw command which will later be processed into an instance
+/// \brief Represents a user's draw command which will later be processed into
+/// an instance
 struct VK2DDrawCommand {
-    vec4 texturePos;       ///< x in tex, y in tex, w in tex, and h in tex
-    vec4 colour;           ///< Colour mod of this draw
-    vec2 pos;              ///< X/Y in game world for this instance
-    vec2 origin;           ///< X/Y Origin of this draw
-    vec2 scale;            ///< X/Y Scale of this draw
-    float rotation;        ///< Rotation of the draw centered around the origin
-    uint32_t textureIndex; ///< Texture index for this draw (use vk2dTextureGetID)
+	vec4 texturePos; ///< x in tex, y in tex, w in tex, and h in tex
+	vec4 colour;     ///< Colour mod of this draw
+	vec2 pos;        ///< X/Y in game world for this instance
+	vec2 origin;     ///< X/Y Origin of this draw
+	vec2 scale;      ///< X/Y Scale of this draw
+	float rotation;  ///< Rotation of the draw centered around the origin
+	uint32_t
+	    textureIndex; ///< Texture index for this draw (use vk2dTextureGetID)
 };
 
 /// \brief A push buffer for an instanced draw
 struct VK2DInstancedPushBuffer {
-    uint32_t cameraIndex; ///< Index of the camera for this draw
+	uint32_t cameraIndex; ///< Index of the camera for this draw
 };
 
 /// \brief Push buffer for the sprite batch compute shader
 struct VK2DComputePushBuffer {
-    uint32_t drawCount; ///< Number of draws being processed in this compute pass
+	uint32_t
+	    drawCount; ///< Number of draws being processed in this compute pass
 };
 
 /// \brief Info for the shadow environment to keep track of
 struct VK2DShadowObjectInfo {
-    bool enabled;       ///< Whether or not this object is enabled
-    int startingVertex; ///< Vertex in the master VBO to start from for this object
-    int vertexCount;    ///< Number of vertices for this model
-    mat4 model;         ///< Model for this shadow object
+	bool enabled;       ///< Whether or not this object is enabled
+	int startingVertex; ///< Vertex in the master VBO to start from for this
+	                    ///< object
+	int vertexCount;    ///< Number of vertices for this model
+	mat4 model;         ///< Model for this shadow object
 };
 
 /// \brief Information needed to queue an asset loading off-thread
@@ -377,12 +460,13 @@ struct VK2DAssetLoad {
 	VK2DAssetState state; ///< State this asset is in
 	union {
 		struct {
-			const char *filename;         ///< Filename to pull from or filename of the vertex shader
+			const char *filename; ///< Filename to pull from or filename of the
+			                      ///< vertex shader
 			const char *fragmentFilename; ///< Fragment shader filename
 		};
 		struct {
-			int size;           ///< Data size or data size of the vertex shader
-			void *data;         ///< Data to pull from or data for the vertex shader
+			int size;   ///< Data size or data size of the vertex shader
+			void *data; ///< Data to pull from or data for the vertex shader
 			int fragmentSize;   ///< Fragment shader's size
 			void *fragmentData; ///< Fragment shader's data
 		};
@@ -391,19 +475,21 @@ struct VK2DAssetLoad {
 	union {
 		struct {
 			int uniformBufferSize; ///< Uniform buffer size of this shader
-		} Shader; ///< Information needed if this is a texture
+		} Shader;                  ///< Information needed if this is a texture
 		struct {
-			VK2DTexture *tex; ///< Texture to use for this model (pointer so the model's texture may be in the same list)
-		} Model; ///< Information needed if this is a model
-	} Data; ///< Asset-specific information
+			VK2DTexture *tex; ///< Texture to use for this model (pointer so the
+			                  ///< model's texture may be in the same list)
+		} Model;              ///< Information needed if this is a model
+	} Data;                   ///< Asset-specific information
 
 	union {
-		VK2DShader *shader;   ///< Pointer to where the output object will be placed
-		VK2DModel *model;     ///< Pointer to where the output object will be placed
-		VK2DTexture *texture; ///< Pointer to where the output object will be placed
-	} Output; ///< How the user will receive the loaded asset
+		VK2DShader
+		    *shader;      ///< Pointer to where the output object will be placed
+		VK2DModel *model; ///< Pointer to where the output object will be placed
+		VK2DTexture
+		    *texture; ///< Pointer to where the output object will be placed
+	} Output;         ///< How the user will receive the loaded asset
 };
-
 
 /// \brief Callback function for logging
 /// \param context User supplied context
@@ -411,7 +497,8 @@ struct VK2DAssetLoad {
 ///                 the range of the enum, it will be coerced to
 ///                 VK2D_LOG_SEVERITY_UNKNOWN
 /// \param message Message to log
-typedef void (*VK2DLoggerLogFn)(void *context, VK2DLogSeverity severity, const char *message);
+typedef void (*VK2DLoggerLogFn)(void *context, VK2DLogSeverity severity,
+                                const char *message);
 
 /// \brief Callback function for destroying the logger
 /// \param context User supplied context

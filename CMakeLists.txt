@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.17)
 project(Vulkan2D LANGUAGES C CXX)
 
+option(VK2D_BUILD_TESTS "Build Vulkan renderer integration tests (requires a display)" OFF)
 option(VK2D_BUILD_EXAMPLES "Build examples for Vulkan2D" OFF)
 option(VK2D_BUILD_SDL "Build SDL3 with VK2D" ON)
 option(VK2D_DISABLE_SHADERS "Disable shader support" OFF)
@@ -32,6 +33,8 @@ endif ()
 if (VK2D_BUILD_SDL)
     add_subdirectory(extern/SDL)
     set(EXTRA_INCLUDE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/extern/SDL/include>)
+elseif (NOT TARGET SDL3::SDL3)
+    find_package(SDL3 CONFIG REQUIRED)
 endif ()
 
 # Vulkan2D
@@ -53,6 +56,7 @@ add_library(Vulkan2D
         VK2D/src/Polygon.c
         VK2D/src/Renderer.c
         VK2D/src/RendererMeta.c
+        VK2D/src/RendererResources.c
         VK2D/src/Shader.c
         VK2D/src/ShadowEnvironment.c
         VK2D/src/Texture.c
@@ -96,4 +100,25 @@ if(VK2D_BUILD_EXAMPLES)
     add_subdirectory(examples/shadowsglsl)
     add_subdirectory(examples/splitscreen)
     add_subdirectory(examples/testing)
+    add_custom_target(vk2d_example_assets ALL
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:main>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:gui>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:retrolook>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:shadowsglsl>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:splitscreen>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:testing_suite>/assets
+            COMMENT "Copying assets for Vulkan2D examples"
+            VERBATIM)
 endif()
+
+if (VK2D_BUILD_TESTS)
+    enable_testing()
+    add_executable(Vulkan2DRendererTest tests/RendererTest.c)
+    target_include_directories(Vulkan2DRendererTest PRIVATE extern/VulkanMemoryAllocator/include)
+    target_link_libraries(Vulkan2DRendererTest PRIVATE Vulkan2D SDL3::SDL3)
+    if (UNIX)
+        target_link_libraries(Vulkan2DRendererTest PRIVATE m)
+    endif ()
+    add_test(NAME Vulkan2DRenderer COMMAND Vulkan2DRendererTest)
+    set_tests_properties(Vulkan2DRenderer PROPERTIES SKIP_RETURN_CODE 77)
+endif ()

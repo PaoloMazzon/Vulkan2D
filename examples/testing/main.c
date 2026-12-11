@@ -14,8 +14,8 @@
 const int WINDOW_WIDTH  = 800;
 const int WINDOW_HEIGHT = 600;
 
-unsigned char* _vk2dLoadFile(const char *filename, uint32_t *size);
-bool _vk2dShaderCompile(const char *shader, uint32_t shaderSize, void *compiledShaders);
+unsigned char* vk2dILoadFile(const char *filename, uint32_t *size);
+bool vk2dIShaderCompile(const char *shader, uint32_t shaderSize, void *compiledShaders);
 int main(int argc, const char *argv[]) {
 	// Basic SDL setup
     SDL_Init(SDL_INIT_EVENTS);
