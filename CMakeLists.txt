@@ -100,6 +100,15 @@ if(VK2D_BUILD_EXAMPLES)
     add_subdirectory(examples/shadowsglsl)
     add_subdirectory(examples/splitscreen)
     add_subdirectory(examples/testing)
+    add_custom_target(vk2d_example_assets ALL
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:main>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:gui>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:retrolook>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:shadowsglsl>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:splitscreen>/assets
+            COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:testing_suite>/assets
+            COMMENT "Copying assets for Vulkan2D examples"
+            VERBATIM)
 endif()
 
 if (VK2D_BUILD_TESTS)

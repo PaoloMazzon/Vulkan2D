@@ -560,9 +560,11 @@ nk_sdl_create_descriptor_pool(struct nk_sdl_device *dev)
     VkDescriptorPoolCreateInfo pool_info;
     VkResult result;
 
+    uint32_t ubo_count = dev->image_views_len > 0 ? dev->image_views_len : 1;
+
     memset(&pool_sizes, 0, sizeof(VkDescriptorPoolSize) * 2);
     pool_sizes[0].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    pool_sizes[0].descriptorCount = 3;
+    pool_sizes[0].descriptorCount = ubo_count;
     pool_sizes[1].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     pool_sizes[1].descriptorCount = NK_SDL_MAX_TEXTURES;
 
@@ -570,7 +572,7 @@ nk_sdl_create_descriptor_pool(struct nk_sdl_device *dev)
     pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pool_info.poolSizeCount = 2;
     pool_info.pPoolSizes = pool_sizes;
-    pool_info.maxSets = 3 + NK_SDL_MAX_TEXTURES;
+    pool_info.maxSets = ubo_count + NK_SDL_MAX_TEXTURES;
 
     result = vkCreateDescriptorPool(dev->logical_device, &pool_info, NULL,
                                     &dev->descriptor_pool);
