@@ -544,7 +544,7 @@ void vk2dRendererGetVRAMUsage(float *inUse, float *total) {
 
 void vk2dRendererStartFrame(const vec4 clearColour) {
 	if (vk2dRendererGetPointer() != NULL) {
-		if (!gRenderer->procedStartFrame && !vk2dStatusFatal()) {
+		if (!gRenderer->procedStartFrame && !gRenderer->frameStartFailed && !vk2dStatusFatal()) {
 			int width = 0, height = 0;
 			if ((SDL_GetWindowFlags(gRenderer->window) &
 			     SDL_WINDOW_MINIMIZED) ||
@@ -659,10 +659,19 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 
 			if (gRenderer->imagesInFlight[gRenderer->scImageIndex] !=
 			    VK_NULL_HANDLE) {
-				vkWaitForFences(
+				waitResult = vkWaitForFences(
 				    gRenderer->ld->dev, 1,
 				    &gRenderer->imagesInFlight[gRenderer->scImageIndex],
 				    VK_TRUE, UINT64_MAX);
+				if (waitResult != VK_SUCCESS) {
+					gRenderer->procedStartFrame = false;
+					gRenderer->frameStartFailed = true;
+					vk2dRaise(waitResult == VK_ERROR_DEVICE_LOST
+					              ? VK2D_STATUS_DEVICE_LOST
+					              : VK2D_STATUS_VULKAN_ERROR,
+					          "Failed to wait for image fence (%i).", waitResult);
+					return;
+				}
 			}
 			gRenderer->imagesInFlight[gRenderer->scImageIndex] =
 			    gRenderer->inFlightFences[gRenderer->currentFrame];
@@ -699,8 +708,11 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 			    gRenderer->computeCommandBuffer[gRenderer->scImageIndex], 0);
 			if (result != VK_SUCCESS || result2 != VK_SUCCESS ||
 			    result3 != VK_SUCCESS) {
-				vk2dRaise(VK2D_STATUS_OUT_OF_VRAM,
-				          "Failed to reset command buffer at start of frame.");
+				gRenderer->procedStartFrame = false;
+				gRenderer->frameStartFailed = true;
+				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Failed to reset command buffer at start of frame (%i/%i/%i).",
+				          result, result2, result3);
 				return;
 			}
 			result = vkBeginCommandBuffer(
@@ -713,6 +725,8 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 			    &beginInfo);
 			if (result != VK_SUCCESS || result2 != VK_SUCCESS ||
 			    result3 != VK_SUCCESS) {
+				gRenderer->procedStartFrame = false;
+				gRenderer->frameStartFailed = true;
 				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
 				          "Failed to begin command buffer at start of frame, "
 				          "Vulkan error %i/%i/%i.",

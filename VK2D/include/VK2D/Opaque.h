@@ -333,6 +333,7 @@ struct VK2DRenderer_t {
 	VK2DImage depthBuffer;        ///< Depth buffer for 3D rendering
 	VkFormat depthBufferFormat;   ///< Depth buffer format
 	bool procedStartFrame; ///< End frame things are only done if this is true
+	bool frameStartFailed; ///< Acquired frame cannot safely be reused until teardown
 	                       ///< and start frame things are only done if this is
 	                       ///< false
 

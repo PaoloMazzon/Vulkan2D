@@ -121,4 +121,17 @@ if (VK2D_BUILD_TESTS)
     endif ()
     add_test(NAME Vulkan2DRenderer COMMAND Vulkan2DRendererTest)
     set_tests_properties(Vulkan2DRenderer PROPERTIES SKIP_RETURN_CODE 77)
+    if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(Vulkan2DFrameFailureTest tests/FrameFailureTest.c)
+        target_include_directories(Vulkan2DFrameFailureTest PRIVATE extern/VulkanMemoryAllocator/include)
+        target_link_libraries(Vulkan2DFrameFailureTest PRIVATE Vulkan2D SDL3::SDL3 m)
+        target_link_options(Vulkan2DFrameFailureTest PRIVATE
+            -Wl,--wrap=vkAcquireNextImageKHR -Wl,--wrap=vkWaitForFences
+            -Wl,--wrap=vkResetCommandBuffer -Wl,--wrap=vkBeginCommandBuffer
+            -Wl,--wrap=vkQueueSubmit -Wl,--wrap=vkQueuePresentKHR)
+        foreach(mode RANGE 1 3)
+            add_test(NAME Vulkan2DFrameFailure${mode} COMMAND Vulkan2DFrameFailureTest ${mode})
+            set_tests_properties(Vulkan2DFrameFailure${mode} PROPERTIES SKIP_RETURN_CODE 77)
+        endforeach()
+    endif ()
 endif ()
