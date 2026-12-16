@@ -544,7 +544,8 @@ void vk2dRendererGetVRAMUsage(float *inUse, float *total) {
 
 void vk2dRendererStartFrame(const vec4 clearColour) {
 	if (vk2dRendererGetPointer() != NULL) {
-		if (!gRenderer->procedStartFrame && !gRenderer->frameStartFailed && !vk2dStatusFatal()) {
+		if (!gRenderer->procedStartFrame && !gRenderer->frameStartFailed &&
+		    !vk2dStatusFatal()) {
 			int width = 0, height = 0;
 			if ((SDL_GetWindowFlags(gRenderer->window) &
 			     SDL_WINDOW_MINIMIZED) ||
@@ -668,8 +669,9 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 					gRenderer->frameStartFailed = true;
 					vk2dRaise(waitResult == VK_ERROR_DEVICE_LOST
 					              ? VK2D_STATUS_DEVICE_LOST
-					              : VK2D_STATUS_VULKAN_ERROR,
-					          "Failed to wait for image fence (%i).", waitResult);
+								  : VK2D_STATUS_VULKAN_ERROR,
+					          "Failed to wait for image fence (%i).",
+					          waitResult);
 					return;
 				}
 			}
@@ -711,7 +713,8 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 				gRenderer->procedStartFrame = false;
 				gRenderer->frameStartFailed = true;
 				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
-				          "Failed to reset command buffer at start of frame (%i/%i/%i).",
+				          "Failed to reset command buffer at start of frame "
+				          "(%i/%i/%i).",
 				          result, result2, result3);
 				return;
 			}
