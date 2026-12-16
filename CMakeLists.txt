@@ -121,4 +121,16 @@ if (VK2D_BUILD_TESTS)
     endif ()
     add_test(NAME Vulkan2DRenderer COMMAND Vulkan2DRendererTest)
     set_tests_properties(Vulkan2DRenderer PROPERTIES SKIP_RETURN_CODE 77)
+    if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(Vulkan2DReadbackFailureTest tests/ReadbackFailureTest.c)
+        target_link_libraries(Vulkan2DReadbackFailureTest PRIVATE Vulkan2D SDL3::SDL3 m)
+        target_link_options(Vulkan2DReadbackFailureTest PRIVATE
+            -Wl,--wrap=vkAllocateCommandBuffers -Wl,--wrap=vkBeginCommandBuffer
+            -Wl,--wrap=vkEndCommandBuffer -Wl,--wrap=vkQueueSubmit -Wl,--wrap=vkQueueWaitIdle
+            -Wl,--wrap=vk2dIRendererFlushUploads)
+        foreach(mode RANGE 1 6)
+            add_test(NAME Vulkan2DReadbackFailure${mode} COMMAND Vulkan2DReadbackFailureTest ${mode})
+            set_tests_properties(Vulkan2DReadbackFailure${mode} PROPERTIES SKIP_RETURN_CODE 77)
+        endforeach()
+    endif ()
 endif ()

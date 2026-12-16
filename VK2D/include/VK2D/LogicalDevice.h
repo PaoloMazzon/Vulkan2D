@@ -97,6 +97,10 @@ VkCommandBuffer vk2dLogicalDeviceGetSingleUseBuffer(VK2DLogicalDevice dev);
 void vk2dLogicalDeviceSubmitSingleBuffer(VK2DLogicalDevice dev,
                                          VkCommandBuffer buffer);
 
+// Returns true only after successful submission and queue completion.
+bool vk2dILogicalDeviceSubmitSingleBuffer(VK2DLogicalDevice dev,
+                                          VkCommandBuffer buffer);
+
 /// \brief Grabs a fence from a logical device
 /// \param dev Logical device to get the fence from
 /// \param flags Flags to use when creating the fence (Refer to Vulkan spec)
