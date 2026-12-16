@@ -999,21 +999,14 @@ void vk2dRendererSetTarget(VK2DTexture target) {
 		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
 		if (target != gRenderer->target) {
-			vk2dRendererFlushSpriteBatch();
-
-			// In case the user attempts to switch targets from one texture to
-			// another
-			if (target != VK2D_TARGET_SCREEN &&
-			    gRenderer->target != VK2D_TARGET_SCREEN) {
-				vk2dRendererSetTarget(VK2D_TARGET_SCREEN);
-			}
-
-			// Dont let the user bind textures that are not targets
 			if (target != VK2D_TARGET_SCREEN && !vk2dTextureIsTarget(target)) {
 				vk2dLogWarn("Texture cannot be used as a target.");
 				return;
 			}
-
+			vk2dRendererFlushSpriteBatch();
+			if (vk2dStatusFatal())
+				return;
+			VK2DTexture previous = gRenderer->target;
 			gRenderer->target = target;
 
 			// Figure out which render pass to use
@@ -1038,12 +1031,12 @@ void vk2dRendererSetTarget(VK2DTexture target) {
 
 			// Now we either have to transition the image layout depending on
 			// whats going in and whats poppin out
-			if (target == VK2D_TARGET_SCREEN)
+			if (previous != VK2D_TARGET_SCREEN)
 				vk2dITransitionImageLayout(
 				    gRenderer->targetImage,
 				    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 				    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-			else
+			if (target != VK2D_TARGET_SCREEN)
 				vk2dITransitionImageLayout(
 				    target->img->img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
 				    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
