@@ -9,6 +9,13 @@
 
 void vk2dICameraUpdateUBO(VK2DUniformBufferObject *ubo, VK2DCameraSpec *camera);
 void vk2dIRendererFlushUBOBuffer(uint32_t frame, int camera);
+bool vk2dICameraIndexValid(VK2DCameraIndex index) {
+	if (index >= 0 && index < VK2D_MAX_CAMERAS)
+		return true;
+	vk2dRaise(VK2D_STATUS_BEYOND_LIMIT, "Invalid camera index %i.", index);
+	return false;
+}
+
 VK2DCameraIndex vk2dCameraCreate(VK2DCameraSpec spec) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
 	if (gRenderer == NULL) {
@@ -39,7 +46,7 @@ VK2DCameraIndex vk2dCameraCreate(VK2DCameraSpec spec) {
 
 void vk2dCameraUpdate(VK2DCameraIndex index, VK2DCameraSpec spec) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	if (gRenderer == NULL) {
+	if (gRenderer == NULL || !vk2dICameraIndexValid(index)) {
 		return;
 	}
 
@@ -53,7 +60,7 @@ void vk2dCameraUpdate(VK2DCameraIndex index, VK2DCameraSpec spec) {
 
 VK2DCameraSpec vk2dCameraGetSpec(VK2DCameraIndex index) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	if (gRenderer == NULL) {
+	if (gRenderer == NULL || !vk2dICameraIndexValid(index)) {
 		VK2DCameraSpec s = {0};
 		return s;
 	}
@@ -63,7 +70,7 @@ VK2DCameraSpec vk2dCameraGetSpec(VK2DCameraIndex index) {
 
 void vk2dCameraSetState(VK2DCameraIndex index, VK2DCameraState state) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	if (gRenderer == NULL) {
+	if (gRenderer == NULL || !vk2dICameraIndexValid(index)) {
 		return;
 	}
 
@@ -77,7 +84,7 @@ void vk2dCameraSetState(VK2DCameraIndex index, VK2DCameraState state) {
 
 VK2DCameraState vk2dCameraGetState(VK2DCameraIndex index) {
 	VK2DRenderer gRenderer = vk2dRendererGetPointer();
-	if (gRenderer == NULL) {
+	if (gRenderer == NULL || !vk2dICameraIndexValid(index)) {
 		return VK2D_CAMERA_STATE_DELETED;
 	}
 

@@ -1133,9 +1133,10 @@ void vk2dRendererSetTextureCamera(bool useCameraOnTextures) {
 }
 
 void vk2dRendererLockCameras(VK2DCameraIndex cam) {
+	if (vk2dRendererGetPointer() == NULL || !vk2dICameraIndexValid(cam))
+		return;
 	vk2dRendererFlushSpriteBatch();
-	if (vk2dRendererGetPointer() != NULL)
-		gRenderer->cameraLocked = cam;
+	gRenderer->cameraLocked = cam;
 }
 
 void vk2dRendererUnlockCameras() {

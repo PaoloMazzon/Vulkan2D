@@ -49,6 +49,37 @@ int main(void) {
     SDL_Quit();
     return 77;
   }
+  // Exhaust the camera pool, then check invalid indices leave valid cameras alone.
+  VK2DCameraSpec original = vk2dCameraGetSpec(VK2D_DEFAULT_CAMERA);
+  VK2DCameraSpec camera = original;
+  VK2DCameraIndex cameras[VK2D_MAX_CAMERAS];
+  int cameraCount = 0;
+  VK2DCameraIndex next;
+  while ((next = vk2dCameraCreate(camera)) != VK2D_INVALID_CAMERA) {
+    assert(cameraCount < VK2D_MAX_CAMERAS);
+    cameras[cameraCount++] = next;
+  }
+  for (int i = 0; i < 2; i++) {
+    VK2DCameraIndex invalid = i ? VK2D_MAX_CAMERAS : VK2D_INVALID_CAMERA;
+    vk2dCameraUpdate(invalid, camera);
+    vk2dCameraSetState(invalid, VK2D_CAMERA_STATE_NORMAL);
+    VK2DCameraSpec empty = vk2dCameraGetSpec(invalid);
+    assert(empty.w == 0 && empty.h == 0);
+    assert(vk2dCameraGetState(invalid) == VK2D_CAMERA_STATE_DELETED);
+    vk2dRendererLockCameras(VK2D_DEFAULT_CAMERA);
+    vk2dRendererLockCameras(invalid);
+    assert(renderer->cameraLocked == VK2D_DEFAULT_CAMERA);
+  }
+  vk2dRendererUnlockCameras();
+  assert(renderer->cameraLocked == VK2D_INVALID_CAMERA);
+  assert(vk2dCameraGetSpec(VK2D_DEFAULT_CAMERA).w == original.w);
+  assert(cameraCount > 0);
+  vk2dCameraSetState(cameras[0], VK2D_CAMERA_STATE_DELETED);
+  assert(vk2dCameraCreate(camera) == cameras[0]);
+  for (int i = 0; i < cameraCount; i++)
+    vk2dCameraSetState(cameras[i], VK2D_CAMERA_STATE_DELETED);
+  (void)vk2dStatusMessage();
+
   VK2DImage image, spareImage, otherImage, overflowImage;
   VK2DTexture texture = makeTexture(&image);
   VK2DTexture other = makeTexture(&otherImage);
