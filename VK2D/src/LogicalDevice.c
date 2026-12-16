@@ -271,43 +271,59 @@ void vk2dLogicalDeviceFreeCommandBuffer(VK2DLogicalDevice dev,
 VkCommandBuffer vk2dLogicalDeviceGetSingleUseBuffer(VK2DLogicalDevice dev) {
 	VkCommandBufferAllocateInfo allocInfo =
 	    vk2dInitCommandBufferAllocateInfo(dev->pool, 1);
-	VkCommandBuffer buffer;
+	VkCommandBuffer buffer = VK_NULL_HANDLE;
 	VkResult result = vkAllocateCommandBuffers(dev->dev, &allocInfo, &buffer);
 	if (result != VK_SUCCESS) {
 		vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
-		          "Failed to allocate command buffers, Vulkan error %i",
-		          result);
+		          "Failed to allocate command buffer (%i).", result);
+		return VK_NULL_HANDLE;
 	}
 	VkCommandBufferBeginInfo beginInfo = vk2dInitCommandBufferBeginInfo(
 	    VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT, VK_NULL_HANDLE);
 	result = vkBeginCommandBuffer(buffer, &beginInfo);
 	if (result != VK_SUCCESS) {
+		vkFreeCommandBuffers(dev->dev, dev->pool, 1, &buffer);
 		vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
-		          "Failed to begin command buffer, Vulkan error %i", result);
+		          "Failed to begin command buffer (%i).", result);
+		return VK_NULL_HANDLE;
 	}
 	return buffer;
 }
 
+bool vk2dILogicalDeviceSubmitSingleBuffer(VK2DLogicalDevice dev,
+                                          VkCommandBuffer buffer) {
+	if (!vk2dIRendererFlushUploads()) {
+		vk2dRendererGetPointer()->uncertainSubmission = true;
+		vkFreeCommandBuffers(dev->dev, dev->pool, 1, &buffer);
+		return false;
+	}
+	VkResult result = vkEndCommandBuffer(buffer);
+	if (result == VK_SUCCESS) {
+		VkSubmitInfo submit = vk2dInitSubmitInfo(
+		    &buffer, 1, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE);
+		result = vkQueueSubmit(dev->queue, 1, &submit, VK_NULL_HANDLE);
+		if (result == VK_SUCCESS) {
+			result = vkQueueWaitIdle(dev->queue);
+			if (result != VK_SUCCESS) {
+				vk2dRendererGetPointer()->uncertainSubmission = true;
+				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Failed to wait for queue (%i).", result);
+				return false;
+			}
+		}
+	}
+	vkFreeCommandBuffers(dev->dev, dev->pool, 1, &buffer);
+	if (result != VK_SUCCESS) {
+		vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+		          "Failed to end or submit command buffer (%i).", result);
+		return false;
+	}
+	return true;
+}
+
 void vk2dLogicalDeviceSubmitSingleBuffer(VK2DLogicalDevice dev,
                                          VkCommandBuffer buffer) {
-	if (!vk2dIRendererFlushUploads())
-		return;
-	VkSubmitInfo submitInfo = vk2dInitSubmitInfo(
-	    &buffer, 1, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, 0, VK_NULL_HANDLE);
-	vkEndCommandBuffer(buffer);
-	VkResult result = vkQueueSubmit(dev->queue, 1, &submitInfo, VK_NULL_HANDLE);
-	if (result == VK_SUCCESS) {
-		result = vkQueueWaitIdle(dev->queue);
-		if (result == VK_SUCCESS) {
-			vkFreeCommandBuffers(dev->dev, dev->pool, 1, &buffer);
-		} else {
-			vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
-			          "Failed to wait for queue, Vulkan error %i", result);
-		}
-	} else {
-		vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
-		          "Failed to submit queue, Vulkan error %i", result);
-	}
+	(void)vk2dILogicalDeviceSubmitSingleBuffer(dev, buffer);
 }
 
 VkFence vk2dLogicalDeviceGetFence(VK2DLogicalDevice dev,

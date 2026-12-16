@@ -257,6 +257,7 @@ struct VK2DRenderer_t {
 	uint64_t frameSerial[VK2D_MAX_FRAMES_IN_FLIGHT];
 	bool destroyingResources;
 	bool shuttingDown;
+	bool uncertainSubmission;
 	VkPipelineCache pipelineCache;
 	char *pipelineCachePath;
 	VK2DRendererStats stats;

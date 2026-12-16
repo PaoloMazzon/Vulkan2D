@@ -45,7 +45,9 @@ void vk2dIRendererRetire(void *resource, void (*destroy)(void *)) {
 		        // in-flight resource.
 	}
 	*entry = (struct VK2DRetiredResource){resource, destroy,
-	                                      renderer->submittedSerial + 1,
+	                                      renderer->uncertainSubmission
+	                                          ? UINT64_MAX
+	                                          : renderer->submittedSerial + 1,
 	                                      renderer->retiredResources};
 	renderer->retiredResources = entry;
 }
