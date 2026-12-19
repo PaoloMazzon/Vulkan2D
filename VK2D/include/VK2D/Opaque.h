@@ -257,6 +257,7 @@ struct VK2DRenderer_t {
 	uint64_t frameSerial[VK2D_MAX_FRAMES_IN_FLIGHT];
 	bool destroyingResources;
 	bool shuttingDown;
+	bool uncertainSubmission;
 	VkPipelineCache pipelineCache;
 	char *pipelineCachePath;
 	VK2DRendererStats stats;
@@ -332,9 +333,8 @@ struct VK2DRenderer_t {
 	VkFramebuffer *framebuffers;  ///< Framebuffers for the swapchain images
 	VK2DImage depthBuffer;        ///< Depth buffer for 3D rendering
 	VkFormat depthBufferFormat;   ///< Depth buffer format
-	bool procedStartFrame; ///< End frame things are only done if this is true
-	                       ///< and start frame things are only done if this is
-	                       ///< false
+	bool procedStartFrame; ///< End frame runs when true, start frame when false
+	bool frameStartFailed; ///< Acquired frame cannot be reused until teardown
 
 	// Pipelines
 	VK2DPipeline modelPipe;       ///< Pipeline for 3D models

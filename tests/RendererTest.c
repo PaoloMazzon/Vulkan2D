@@ -8,6 +8,48 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef VK2D_TEST_COUNT_PASSES
+static int passBegins;
+void __real_vkCmdBeginRenderPass(VkCommandBuffer, const VkRenderPassBeginInfo *, VkSubpassContents);
+void __wrap_vkCmdBeginRenderPass(VkCommandBuffer command, const VkRenderPassBeginInfo *begin,
+                                 VkSubpassContents contents) {
+  passBegins++;
+  __real_vkCmdBeginRenderPass(command, begin, contents);
+}
+#endif
+
+static void testTargetSwitch(VK2DRenderer renderer, VK2DTexture source, VK2DTexture target) {
+  VK2DTexture destination = vk2dTextureCreate(16, 16);
+  assert(destination);
+  vk2dRendererSetTarget(target);
+  vk2dRendererDrawTexture(source, 0, 0, 1, 1, 0, 0, 0, 0, 0, 2, 2);
+#ifdef VK2D_TEST_COUNT_PASSES
+  int before = passBegins;
+#endif
+  vk2dRendererSetTarget(destination);
+  assert(renderer->target == destination);
+#ifdef VK2D_TEST_COUNT_PASSES
+  assert(passBegins == before + 1);
+  before = passBegins;
+#endif
+  vk2dRendererSetTarget(destination);
+  vk2dRendererSetTarget(source);
+  assert(renderer->target == destination);
+#ifdef VK2D_TEST_COUNT_PASSES
+  assert(passBegins == before);
+#endif
+  vk2dRendererDrawTexture(target, 0, 0, 1, 1, 0, 0, 0, 0, 0, 16, 16);
+  vk2dRendererSetTarget(VK2D_TARGET_SCREEN);
+  vk2dRendererPresent();
+  vk2dRendererWait();
+  unsigned char out[16 * 16 * 4];
+  assert(vk2dTextureCopyPixels(destination, out));
+  assert(out[0] == 0 && out[1] == 255 && out[2] == 0 && out[3] == 255);
+  vk2dTextureFree(destination);
+  for (int i = 0; i < 4; i++) vk2dRendererPresent();
+  assert(!vk2dStatusFatal());
+}
+
 static const unsigned char pixels[16] = {255, 0, 0,   255, 0,   255, 0,   255,
                                          0,   0, 255, 255, 255, 255, 255, 255};
 
@@ -49,6 +91,37 @@ int main(void) {
     SDL_Quit();
     return 77;
   }
+  // Exhaust the camera pool, then check invalid indices leave valid cameras alone.
+  VK2DCameraSpec original = vk2dCameraGetSpec(VK2D_DEFAULT_CAMERA);
+  VK2DCameraSpec camera = original;
+  VK2DCameraIndex cameras[VK2D_MAX_CAMERAS];
+  int cameraCount = 0;
+  VK2DCameraIndex next;
+  while ((next = vk2dCameraCreate(camera)) != VK2D_INVALID_CAMERA) {
+    assert(cameraCount < VK2D_MAX_CAMERAS);
+    cameras[cameraCount++] = next;
+  }
+  for (int i = 0; i < 2; i++) {
+    VK2DCameraIndex invalid = i ? VK2D_MAX_CAMERAS : VK2D_INVALID_CAMERA;
+    vk2dCameraUpdate(invalid, camera);
+    vk2dCameraSetState(invalid, VK2D_CAMERA_STATE_NORMAL);
+    VK2DCameraSpec empty = vk2dCameraGetSpec(invalid);
+    assert(empty.w == 0 && empty.h == 0);
+    assert(vk2dCameraGetState(invalid) == VK2D_CAMERA_STATE_DELETED);
+    vk2dRendererLockCameras(VK2D_DEFAULT_CAMERA);
+    vk2dRendererLockCameras(invalid);
+    assert(renderer->cameraLocked == VK2D_DEFAULT_CAMERA);
+  }
+  vk2dRendererUnlockCameras();
+  assert(renderer->cameraLocked == VK2D_INVALID_CAMERA);
+  assert(vk2dCameraGetSpec(VK2D_DEFAULT_CAMERA).w == original.w);
+  assert(cameraCount > 0);
+  vk2dCameraSetState(cameras[0], VK2D_CAMERA_STATE_DELETED);
+  assert(vk2dCameraCreate(camera) == cameras[0]);
+  for (int i = 0; i < cameraCount; i++)
+    vk2dCameraSetState(cameras[i], VK2D_CAMERA_STATE_DELETED);
+  (void)vk2dStatusMessage();
+
   VK2DImage image, spareImage, otherImage, overflowImage;
   VK2DTexture texture = makeTexture(&image);
   VK2DTexture other = makeTexture(&otherImage);
@@ -119,6 +192,16 @@ int main(void) {
   vk2dImageFree(otherImage);
   for (int i = 0; i < 4; i++)
     frame(texture, target);
+  testTargetSwitch(renderer, texture, target);
+  if (vk2dRendererGetLimits().maxMSAA >= VK2D_MSAA_4X) {
+    config.msaa = VK2D_MSAA_4X;
+    vk2dRendererSetConfig(config);
+    for (int i = 0; i < 3; i++) frame(texture, target);
+    testTargetSwitch(renderer, texture, target);
+    config.msaa = VK2D_MSAA_1X;
+    vk2dRendererSetConfig(config);
+    for (int i = 0; i < 3; i++) frame(texture, target);
+  }
   for (int i = 0; i < 8; i++) {
     VK2DTexture churn = vk2dTextureCreate(16, 16);
     assert(churn != NULL);

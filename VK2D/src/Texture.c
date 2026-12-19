@@ -382,7 +382,10 @@ bool vk2dTextureCopyPixels(VK2DTexture tex, void *outPixels) {
 	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT,
 	                     VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &hostBarrier, 0,
 	                     NULL, 0, NULL);
-	vk2dLogicalDeviceSubmitSingleBuffer(dev, cb);
+	if (!vk2dILogicalDeviceSubmitSingleBuffer(dev, cb)) {
+		vk2dBufferFree(stage);
+		return false;
+	}
 
 	void *mapped = NULL;
 	VkResult res = vmaMapMemory(gRenderer->vma, stage->mem, &mapped);
@@ -404,5 +407,5 @@ bool vk2dTextureCopyPixels(VK2DTexture tex, void *outPixels) {
 	}
 
 	vk2dBufferFree(stage);
-	return res == VK_SUCCESS;
+	return res == VK_SUCCESS && mapped != NULL;
 }

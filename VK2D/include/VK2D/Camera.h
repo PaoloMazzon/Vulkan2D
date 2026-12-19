@@ -17,6 +17,9 @@ extern "C" {
 /// Cameras are created in the state `cs_Normal`.
 VK2DCameraIndex vk2dCameraCreate(VK2DCameraSpec spec);
 
+// Internal range check shared by camera and renderer entry points.
+bool vk2dICameraIndexValid(VK2DCameraIndex index);
+
 /// \brief Updates a camera with new positional data
 /// \param index Index of the camera to update (camera must not be in the state
 /// `cs_Deleted`)

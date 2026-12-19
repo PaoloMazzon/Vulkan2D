@@ -544,7 +544,8 @@ void vk2dRendererGetVRAMUsage(float *inUse, float *total) {
 
 void vk2dRendererStartFrame(const vec4 clearColour) {
 	if (vk2dRendererGetPointer() != NULL) {
-		if (!gRenderer->procedStartFrame && !vk2dStatusFatal()) {
+		if (!gRenderer->procedStartFrame && !gRenderer->frameStartFailed &&
+		    !vk2dStatusFatal()) {
 			int width = 0, height = 0;
 			if ((SDL_GetWindowFlags(gRenderer->window) &
 			     SDL_WINDOW_MINIMIZED) ||
@@ -659,10 +660,20 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 
 			if (gRenderer->imagesInFlight[gRenderer->scImageIndex] !=
 			    VK_NULL_HANDLE) {
-				vkWaitForFences(
+				waitResult = vkWaitForFences(
 				    gRenderer->ld->dev, 1,
 				    &gRenderer->imagesInFlight[gRenderer->scImageIndex],
 				    VK_TRUE, UINT64_MAX);
+				if (waitResult != VK_SUCCESS) {
+					gRenderer->procedStartFrame = false;
+					gRenderer->frameStartFailed = true;
+					vk2dRaise(waitResult == VK_ERROR_DEVICE_LOST
+					              ? VK2D_STATUS_DEVICE_LOST
+								  : VK2D_STATUS_VULKAN_ERROR,
+					          "Failed to wait for image fence (%i).",
+					          waitResult);
+					return;
+				}
 			}
 			gRenderer->imagesInFlight[gRenderer->scImageIndex] =
 			    gRenderer->inFlightFences[gRenderer->currentFrame];
@@ -699,8 +710,12 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 			    gRenderer->computeCommandBuffer[gRenderer->scImageIndex], 0);
 			if (result != VK_SUCCESS || result2 != VK_SUCCESS ||
 			    result3 != VK_SUCCESS) {
-				vk2dRaise(VK2D_STATUS_OUT_OF_VRAM,
-				          "Failed to reset command buffer at start of frame.");
+				gRenderer->procedStartFrame = false;
+				gRenderer->frameStartFailed = true;
+				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
+				          "Failed to reset command buffer at start of frame "
+				          "(%i/%i/%i).",
+				          result, result2, result3);
 				return;
 			}
 			result = vkBeginCommandBuffer(
@@ -713,6 +728,8 @@ void vk2dRendererStartFrame(const vec4 clearColour) {
 			    &beginInfo);
 			if (result != VK_SUCCESS || result2 != VK_SUCCESS ||
 			    result3 != VK_SUCCESS) {
+				gRenderer->procedStartFrame = false;
+				gRenderer->frameStartFailed = true;
 				vk2dRaise(VK2D_STATUS_VULKAN_ERROR,
 				          "Failed to begin command buffer at start of frame, "
 				          "Vulkan error %i/%i/%i.",
@@ -982,21 +999,14 @@ void vk2dRendererSetTarget(VK2DTexture target) {
 		return;
 	if (vk2dRendererGetPointer() != NULL && !vk2dStatusFatal()) {
 		if (target != gRenderer->target) {
-			vk2dRendererFlushSpriteBatch();
-
-			// In case the user attempts to switch targets from one texture to
-			// another
-			if (target != VK2D_TARGET_SCREEN &&
-			    gRenderer->target != VK2D_TARGET_SCREEN) {
-				vk2dRendererSetTarget(VK2D_TARGET_SCREEN);
-			}
-
-			// Dont let the user bind textures that are not targets
 			if (target != VK2D_TARGET_SCREEN && !vk2dTextureIsTarget(target)) {
 				vk2dLogWarn("Texture cannot be used as a target.");
 				return;
 			}
-
+			vk2dRendererFlushSpriteBatch();
+			if (vk2dStatusFatal())
+				return;
+			VK2DTexture previous = gRenderer->target;
 			gRenderer->target = target;
 
 			// Figure out which render pass to use
@@ -1021,12 +1031,12 @@ void vk2dRendererSetTarget(VK2DTexture target) {
 
 			// Now we either have to transition the image layout depending on
 			// whats going in and whats poppin out
-			if (target == VK2D_TARGET_SCREEN)
+			if (previous != VK2D_TARGET_SCREEN)
 				vk2dITransitionImageLayout(
 				    gRenderer->targetImage,
 				    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 				    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-			else
+			if (target != VK2D_TARGET_SCREEN)
 				vk2dITransitionImageLayout(
 				    target->img->img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
 				    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
@@ -1116,9 +1126,10 @@ void vk2dRendererSetTextureCamera(bool useCameraOnTextures) {
 }
 
 void vk2dRendererLockCameras(VK2DCameraIndex cam) {
+	if (vk2dRendererGetPointer() == NULL || !vk2dICameraIndexValid(cam))
+		return;
 	vk2dRendererFlushSpriteBatch();
-	if (vk2dRendererGetPointer() != NULL)
-		gRenderer->cameraLocked = cam;
+	gRenderer->cameraLocked = cam;
 }
 
 void vk2dRendererUnlockCameras() {

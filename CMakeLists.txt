@@ -121,4 +121,29 @@ if (VK2D_BUILD_TESTS)
     endif ()
     add_test(NAME Vulkan2DRenderer COMMAND Vulkan2DRendererTest)
     set_tests_properties(Vulkan2DRenderer PROPERTIES SKIP_RETURN_CODE 77)
+    if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_compile_definitions(Vulkan2DRendererTest PRIVATE VK2D_TEST_COUNT_PASSES)
+        target_link_options(Vulkan2DRendererTest PRIVATE -Wl,--wrap=vkCmdBeginRenderPass)
+        add_executable(Vulkan2DFrameFailureTest tests/FrameFailureTest.c)
+        target_include_directories(Vulkan2DFrameFailureTest PRIVATE extern/VulkanMemoryAllocator/include)
+        target_link_libraries(Vulkan2DFrameFailureTest PRIVATE Vulkan2D SDL3::SDL3 m)
+        target_link_options(Vulkan2DFrameFailureTest PRIVATE
+            -Wl,--wrap=vkAcquireNextImageKHR -Wl,--wrap=vkWaitForFences
+            -Wl,--wrap=vkResetCommandBuffer -Wl,--wrap=vkBeginCommandBuffer
+            -Wl,--wrap=vkQueueSubmit -Wl,--wrap=vkQueuePresentKHR)
+        foreach(mode RANGE 1 3)
+            add_test(NAME Vulkan2DFrameFailure${mode} COMMAND Vulkan2DFrameFailureTest ${mode})
+            set_tests_properties(Vulkan2DFrameFailure${mode} PROPERTIES SKIP_RETURN_CODE 77)
+        endforeach()
+        add_executable(Vulkan2DReadbackFailureTest tests/ReadbackFailureTest.c)
+        target_link_libraries(Vulkan2DReadbackFailureTest PRIVATE Vulkan2D SDL3::SDL3 m)
+        target_link_options(Vulkan2DReadbackFailureTest PRIVATE
+            -Wl,--wrap=vkAllocateCommandBuffers -Wl,--wrap=vkBeginCommandBuffer
+            -Wl,--wrap=vkEndCommandBuffer -Wl,--wrap=vkQueueSubmit -Wl,--wrap=vkQueueWaitIdle
+            -Wl,--wrap=vk2dIRendererFlushUploads)
+        foreach(mode RANGE 1 6)
+            add_test(NAME Vulkan2DReadbackFailure${mode} COMMAND Vulkan2DReadbackFailureTest ${mode})
+            set_tests_properties(Vulkan2DReadbackFailure${mode} PROPERTIES SKIP_RETURN_CODE 77)
+        endforeach()
+    endif ()
 endif ()
