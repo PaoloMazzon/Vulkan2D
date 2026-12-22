@@ -416,7 +416,9 @@ struct VK2DDrawInstance {
 	vec4 texturePos;       ///< x in tex, y in tex, w in tex, and h in tex
 	vec4 colour;           ///< Colour mod of this draw
 	uint32_t textureIndex; ///< Which texture this instance is using
-	vec3 padding;          ///< Padding
+	uint32_t cornerShade;  ///< Per-corner colour fade, see VK2DDrawCommand
+	uint32_t cornerFade;   ///< Per-corner alpha fade, see VK2DDrawCommand
+	float padding;         ///< Padding
 	mat4 model; ///< Model for this instance, generally shouldn't contain
 	            ///< translations
 };
@@ -432,6 +434,12 @@ struct VK2DDrawCommand {
 	float rotation;  ///< Rotation of the draw centered around the origin
 	uint32_t
 	    textureIndex; ///< Texture index for this draw (use vk2dTextureGetID)
+	uint32_t cornerShade; ///< How much each corner's rgb fades toward black, one
+	                      ///< byte per corner (0 none, 255 all) in the order
+	                      ///< top-left, top-right, bottom-left, bottom-right
+	                      ///< from the low byte; interpolated across the quad
+	uint32_t cornerFade;  ///< The same for alpha
+	uint32_t padding[2];  ///< Pads to the std140 stride of 80 bytes
 };
 
 /// \brief A push buffer for an instanced draw
