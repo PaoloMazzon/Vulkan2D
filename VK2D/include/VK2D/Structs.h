@@ -434,12 +434,12 @@ struct VK2DDrawCommand {
 	float rotation;  ///< Rotation of the draw centered around the origin
 	uint32_t
 	    textureIndex; ///< Texture index for this draw (use vk2dTextureGetID)
-	uint32_t cornerShade; ///< How much each corner's rgb fades toward black, one
-	                      ///< byte per corner (0 none, 255 all) in the order
-	                      ///< top-left, top-right, bottom-left, bottom-right
-	                      ///< from the low byte; interpolated across the quad
-	uint32_t cornerFade;  ///< The same for alpha
-	uint32_t padding[2];  ///< Pads to the std140 stride of 80 bytes
+	/// How much each corner's rgb fades toward black, one byte per corner (0
+	/// none, 255 all) in the order top-left, top-right, bottom-left,
+	/// bottom-right from the low byte; interpolated across the quad
+	uint32_t cornerShade;
+	uint32_t cornerFade; ///< The same for alpha
+	uint32_t padding[2]; ///< Pads to the std140 stride of 80 bytes
 };
 
 /// \brief A push buffer for an instanced draw
