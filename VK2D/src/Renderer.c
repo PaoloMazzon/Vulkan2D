@@ -1078,6 +1078,26 @@ void vk2dRendererSetColourMod(const vec4 mod) {
 	}
 }
 
+// Packs four 0..1 multipliers into one byte each, stored as how much is taken
+// away so a zeroed command draws flat.
+static uint32_t vk2dIPackCorners(const float v[4]) {
+	uint32_t out = 0;
+	if (v == NULL)
+		return 0;
+	for (int i = 0; i < 4; i++) {
+		float k = v[i] < 0 ? 0 : v[i] > 1 ? 1 : v[i];
+		out |= (uint32_t)(255.0f - k * 255.0f + 0.5f) << (8 * i);
+	}
+	return out;
+}
+
+void vk2dRendererSetCornerFade(const float shade[4], const float fade[4]) {
+	if (vk2dRendererGetPointer() != NULL) {
+		gRenderer->cornerShade = vk2dIPackCorners(shade);
+		gRenderer->cornerFade = vk2dIPackCorners(fade);
+	}
+}
+
 void vk2dRendererGetColourMod(vec4 dst) {
 	if (vk2dRendererGetPointer() != NULL) {
 		dst[0] = gRenderer->colourBlend[0];
@@ -1334,6 +1354,9 @@ void vk2dRendererDrawTexture(VK2DTexture tex, float x, float y, float xscale,
 			command.scale[1] = yscale;
 			command.pos[0] = x;
 			command.pos[1] = y;
+			command.cornerShade = gRenderer->cornerShade;
+			command.cornerFade = gRenderer->cornerFade;
+			command.padding[0] = command.padding[1] = 0;
 			vk2dIRendererAddDrawCommand(&command);
 		} else {
 			vk2dRaise(VK2D_STATUS_BAD_ASSET, "Texture does not exist.");

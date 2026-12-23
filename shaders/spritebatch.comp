@@ -4,6 +4,8 @@ struct DrawInstance {
     vec4 texturePos;
     vec4 colour;
     uint textureIndex;
+    uint cornerShade;
+    uint cornerFade;
     mat4 model;
 };
 
@@ -15,6 +17,9 @@ struct DrawCommand {
     vec2 scale;
     float rotation;
     uint textureIndex;
+    uint cornerShade;
+    uint cornerFade;
+    uvec2 padding;
 };
 
 layout(push_constant) uniform PushBuffer {
@@ -81,5 +86,7 @@ void main() {
         drawInstancesOut.draws[gID].texturePos = drawCommandsIn.draws[gID].texturePos;
         drawInstancesOut.draws[gID].colour = drawCommandsIn.draws[gID].colour;
         drawInstancesOut.draws[gID].textureIndex = drawCommandsIn.draws[gID].textureIndex;
+        drawInstancesOut.draws[gID].cornerShade = drawCommandsIn.draws[gID].cornerShade;
+        drawInstancesOut.draws[gID].cornerFade = drawCommandsIn.draws[gID].cornerFade;
     }
 }

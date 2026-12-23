@@ -245,6 +245,15 @@ void vk2dRendererSetColourMod(const vec4 mod);
 /// The vec4 is treated as an RGBA array
 void vk2dRendererGetColourMod(vec4 dst);
 
+/// \brief Sets per-corner multipliers for textures drawn after this, on top of
+/// the colour mod, so a quad can shade smoothly from corner to corner
+/// \param shade rgb multiplier at each corner, 0 to 1, in the order top-left,
+/// top-right, bottom-left, bottom-right; NULL for none
+/// \param fade alpha multiplier at each corner in the same order; NULL for none
+///
+/// Values are kept to 8 bits. Pass NULL for both to go back to flat drawing.
+void vk2dRendererSetCornerFade(const float shade[4], const float fade[4]);
+
 /// \brief Allows you to enable or disable the use of the renderer's camera when
 /// drawing to textures
 /// \param useCameraOnTextures See below

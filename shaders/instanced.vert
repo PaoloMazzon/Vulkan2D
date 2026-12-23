@@ -7,6 +7,8 @@ struct DrawInstance {
     vec4 texturePos;
     vec4 colour;
     uint textureIndex;
+    uint cornerShade; // per corner, how much rgb fades: a byte each, tl tr bl br
+    uint cornerFade;  // the same for alpha
     mat4 model;
 };
 
@@ -58,5 +60,8 @@ void main() {
     fragTexCoord.x = objectBuffer.objects[instance].texturePos.x + (texCoords[vertexIndex].x * objectBuffer.objects[instance].texturePos.z);
     fragTexCoord.y = objectBuffer.objects[instance].texturePos.y + (texCoords[vertexIndex].y * objectBuffer.objects[instance].texturePos.w);
     fragColour = objectBuffer.objects[instance].colour;
+    int corner = int(vertices[vertexIndex].x) + 2 * int(vertices[vertexIndex].y);
+    fragColour.rgb *= 1.0 - float((objectBuffer.objects[instance].cornerShade >> (8 * corner)) & 255u) / 255.0;
+    fragColour.a *= 1.0 - float((objectBuffer.objects[instance].cornerFade >> (8 * corner)) & 255u) / 255.0;
     textureIndex = objectBuffer.objects[instance].textureIndex;
 }
