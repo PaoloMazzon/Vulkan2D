@@ -203,6 +203,8 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>vk2dRendererPresent</
 <tr class="memdesc:a3e0fe9086e46157cc69c08529e82474a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the current colour modifier (Colour all pixels are blended with).  <br /></td></tr>
 <tr class="memitem:aa26cfe27db638d69b9bf007b14a1443a" id="r_aa26cfe27db638d69b9bf007b14a1443a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa26cfe27db638d69b9bf007b14a1443a">vk2dRendererGetColourMod</a> (<a class="el" href="Structs_8h.html#afc55c9af3f7597c47e740938df257ec4">vec4</a> dst)</td></tr>
 <tr class="memdesc:aa26cfe27db638d69b9bf007b14a1443a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the current colour modifier.  <br /></td></tr>
+<tr class="memitem:a3439fe7665616d0a3426ba57d708b29b" id="r_a3439fe7665616d0a3426ba57d708b29b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3439fe7665616d0a3426ba57d708b29b">vk2dRendererSetCornerFade</a> (const float shade[4], const float fade[4])</td></tr>
+<tr class="memdesc:a3439fe7665616d0a3426ba57d708b29b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets per-corner multipliers for textures drawn after this, on top of the colour mod, so a quad can shade smoothly from corner to corner.  <br /></td></tr>
 <tr class="memitem:ab1641f1b36467772250750fdd71fb3da" id="r_ab1641f1b36467772250750fdd71fb3da"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab1641f1b36467772250750fdd71fb3da">vk2dRendererSetTextureCamera</a> (bool useCameraOnTextures)</td></tr>
 <tr class="memdesc:ab1641f1b36467772250750fdd71fb3da"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allows you to enable or disable the use of the renderer's camera when drawing to textures.  <br /></td></tr>
 <tr class="memitem:a1bf070c677381d33864ef7b2edebc522" id="r_a1bf070c677381d33864ef7b2edebc522"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1bf070c677381d33864ef7b2edebc522">vk2dRendererGetAverageFrameTime</a> ()</td></tr>
@@ -2427,6 +2429,37 @@ These are estimates even if <a class="el" href="#ae3e400550294f166e78f4f587f95b3
   </dd>
 </dl>
 <p>Changes take effect generally at the end of the frame. </p>
+
+</div>
+</div>
+<a id="a3439fe7665616d0a3426ba57d708b29b" name="a3439fe7665616d0a3426ba57d708b29b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3439fe7665616d0a3426ba57d708b29b">&#9670;&#160;</a></span>vk2dRendererSetCornerFade()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void vk2dRendererSetCornerFade </td>
+          <td>(</td>
+          <td class="paramtype">const float</td>          <td class="paramname"><span class="paramname"><em>shade</em></span>[4], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const float</td>          <td class="paramname"><span class="paramname"><em>fade</em></span>[4]&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Sets per-corner multipliers for textures drawn after this, on top of the colour mod, so a quad can shade smoothly from corner to corner. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">shade</td><td>rgb multiplier at each corner, 0 to 1, in the order top-left, top-right, bottom-left, bottom-right; NULL for none </td></tr>
+    <tr><td class="paramname">fade</td><td>alpha multiplier at each corner in the same order; NULL for none</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>Values are kept to 8 bits. Pass NULL for both to go back to flat drawing. </p>
 
 </div>
 </div>

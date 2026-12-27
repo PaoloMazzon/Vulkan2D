@@ -58,6 +58,7 @@ var Renderer_8h =
     [ "vk2dRendererSetCamera", "Renderer_8h.html#ada3fb570fa0f0465b2be02e0dbd3fb59", null ],
     [ "vk2dRendererSetColourMod", "Renderer_8h.html#a3e0fe9086e46157cc69c08529e82474a", null ],
     [ "vk2dRendererSetConfig", "Renderer_8h.html#ab34d140dc2f8827eca8ce0159d226372", null ],
+    [ "vk2dRendererSetCornerFade", "Renderer_8h.html#a3439fe7665616d0a3426ba57d708b29b", null ],
     [ "vk2dRendererSetTarget", "Renderer_8h.html#ab8911e8041d82b9ccf7be1752cb64a00", null ],
     [ "vk2dRendererSetTextureCamera", "Renderer_8h.html#ab1641f1b36467772250750fdd71fb3da", null ],
     [ "vk2dRendererUnlockCameras", "Renderer_8h.html#a099da58e901b3d04b8b01c3b71db8a57", null ],

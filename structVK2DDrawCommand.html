@@ -121,13 +121,49 @@ Data Fields</h2></td></tr>
 <tr class="memitem:ab207aa17d35c5b74b98670981b431268" id="r_ab207aa17d35c5b74b98670981b431268"><td class="memItemLeft" align="right" valign="top"><a id="ab207aa17d35c5b74b98670981b431268" name="ab207aa17d35c5b74b98670981b431268"></a>
 float&#160;</td><td class="memItemRight" valign="bottom"><b>rotation</b></td></tr>
 <tr class="memdesc:ab207aa17d35c5b74b98670981b431268"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rotation of the draw centered around the origin. <br /></td></tr>
-<tr class="memitem:a4aa3f3f7ea47e58f61d4478cc9fe3d95" id="r_a4aa3f3f7ea47e58f61d4478cc9fe3d95"><td class="memItemLeft" align="right" valign="top"><a id="a4aa3f3f7ea47e58f61d4478cc9fe3d95" name="a4aa3f3f7ea47e58f61d4478cc9fe3d95"></a>
-uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>textureIndex</b></td></tr>
-<tr class="memdesc:a4aa3f3f7ea47e58f61d4478cc9fe3d95"><td class="mdescLeft">&#160;</td><td class="mdescRight">Texture index for this draw (use vk2dTextureGetID). <br /></td></tr>
+<tr class="memitem:a4aa3f3f7ea47e58f61d4478cc9fe3d95" id="r_a4aa3f3f7ea47e58f61d4478cc9fe3d95"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4aa3f3f7ea47e58f61d4478cc9fe3d95">textureIndex</a></td></tr>
+<tr class="memitem:adb6dd7ffc2392f43b4c93e358a3eb2f8" id="r_adb6dd7ffc2392f43b4c93e358a3eb2f8"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adb6dd7ffc2392f43b4c93e358a3eb2f8">cornerShade</a></td></tr>
+<tr class="memitem:a62fd520ed58ccfdca1bc6ab1a5eff0f9" id="r_a62fd520ed58ccfdca1bc6ab1a5eff0f9"><td class="memItemLeft" align="right" valign="top"><a id="a62fd520ed58ccfdca1bc6ab1a5eff0f9" name="a62fd520ed58ccfdca1bc6ab1a5eff0f9"></a>
+uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>cornerFade</b></td></tr>
+<tr class="memdesc:a62fd520ed58ccfdca1bc6ab1a5eff0f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">The same for alpha. <br /></td></tr>
+<tr class="memitem:a86747c22c5cc3b3c9439bfd3d961e0af" id="r_a86747c22c5cc3b3c9439bfd3d961e0af"><td class="memItemLeft" align="right" valign="top"><a id="a86747c22c5cc3b3c9439bfd3d961e0af" name="a86747c22c5cc3b3c9439bfd3d961e0af"></a>
+uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>padding</b> [2]</td></tr>
+<tr class="memdesc:a86747c22c5cc3b3c9439bfd3d961e0af"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pads to the std140 stride of 80 bytes. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents a user's draw command which will later be processed into an instance. </p>
-</div><hr/>The documentation for this struct was generated from the following file:<ul>
+</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Field Documentation</h2>
+<a id="adb6dd7ffc2392f43b4c93e358a3eb2f8" name="adb6dd7ffc2392f43b4c93e358a3eb2f8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adb6dd7ffc2392f43b4c93e358a3eb2f8">&#9670;&#160;</a></span>cornerShade</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t VK2DDrawCommand::cornerShade</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>How much each corner's rgb fades toward black, one byte per corner (0 none, 255 all) in the order top-left, top-right, bottom-left, bottom-right from the low byte; interpolated across the quad </p>
+
+</div>
+</div>
+<a id="a4aa3f3f7ea47e58f61d4478cc9fe3d95" name="a4aa3f3f7ea47e58f61d4478cc9fe3d95"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4aa3f3f7ea47e58f61d4478cc9fe3d95">&#9670;&#160;</a></span>textureIndex</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t VK2DDrawCommand::textureIndex</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Texture index for this draw (use vk2dTextureGetID) </p>
+
+</div>
+</div>
+<hr/>The documentation for this struct was generated from the following file:<ul>
 <li>VK2D/include/VK2D/<a class="el" href="Structs_8h_source.html">Structs.h</a></li>
 </ul>
 </div><!-- contents -->
