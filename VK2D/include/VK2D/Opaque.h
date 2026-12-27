@@ -280,6 +280,8 @@ struct VK2DRenderer_t {
 	bool resetSwapchain; ///< If true, the swapchain (effectively the whole
 	                     ///< thing) will reset on the next rendered frame
 	VK2DImage msaaImage; ///< In case MSAA is enabled
+	uint32_t cornerShade, cornerFade; ///< Packed corner fades given to each
+	                                  ///< draw, see vk2dRendererSetCornerFade
 	vec4 colourBlend; ///< Used to modify colours (and transparency) of anything
 	                  ///< drawn. Passed via push constants.
 	VkSampler textureSampler; ///< Needed for textures
